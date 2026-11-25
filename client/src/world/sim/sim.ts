@@ -281,7 +281,7 @@ export class Sim {
     ch.info = a;
     if (lookSig(a) !== prevLook) {
       try {
-        ch.appearance = this.art.appearanceFromSeed(a.seed, { look: a.look, sub: a.kind === 'sub', parts: a.parts });
+        ch.appearance = this.agentAppearance(a);
       } catch {
         // Arte com problema: fica a aparência que já estava.
       }
@@ -416,10 +416,16 @@ export class Sim {
 
   // =================================================================== nascimento e posicionamento
 
+  /** Agente do próprio escritório leva a marca do pacote de sprites (art/skins.ts); na visita, nunca. */
+  private agentAppearance(a: AgentInfo) {
+    const base = this.art.appearanceFromSeed(a.seed, { look: a.look, sub: a.kind === 'sub', parts: a.parts });
+    return this.visit ? base : { ...base, pack: { seed: a.seed, name: a.name } };
+  }
+
   private spawn(a: AgentInfo, first: boolean, now: number): Character | null {
     let appearance;
     try {
-      appearance = this.art.appearanceFromSeed(a.seed, { look: a.look, sub: a.kind === 'sub', parts: a.parts });
+      appearance = this.agentAppearance(a);
     } catch {
       return null;
     }

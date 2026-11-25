@@ -1,0 +1,306 @@
+// Pacote de sprites: troca o boneco procedural dos agentes do próprio escritório por imagens de um pacote local.
+//
+// O pacote mora em client/public/skins/ (fora do git: as imagens são de quem instala) e é descrito por
+// skins/pack.json. Sem pacote, nada muda. Formato em client/public/skins/README.md.
+//
+// A parte pura (validação, escolha do personagem e da animação, quadro) não toca no DOM e é testada em Node;
+// só loadSkinPack e skinSprite usam o navegador.
+import type { Appearance, Dir, Pose, Sprite } from './api';
+
+export type SkinDir = Dir | 'all';
+
+export interface SkinAnim {
+  file: string;
+  frameW: number;
+  frameH: number;
+  frames: number;
+  ms: number;
+  /** Linha da folha de cada direção ('all' = a mesma linha para todas). */
+  rows: Partial<Record<SkinDir, number>>;
+  /** Deslocamento da primeira coluna e linha da animação dentro da folha (px). */
+  x: number;
+  y: number;
+}
+
+export interface SkinCharacter {
+  id: string;
+  /** Centro dos pés dentro do quadro (px, antes da escala). */
+  anchor: [number, number];
+  scale: number;
+  anims: Record<string, SkinAnim>;
+}
+
+export interface SkinPack {
+  characters: SkinCharacter[];
+  /** Nome do agente → id do personagem. Quem não está aqui recebe um personagem pela semente. */
+  assign: Record<string, string>;
+  /** Pose → nome da animação, antes da tentativa pelo próprio nome da pose e das alternativas. */
+  poses: Partial<Record<Pose, string>>;
+}
+
+export interface ResolvedFrame {
+  anim: SkinAnim;
+  row: number;
+  mirror: boolean;
+  /** Quantos quadros a pose usa (1 quando a animação é emprestada de 'walk' para ficar parado). */
+  frames: number;
+  ms: number;
+}
+
+const SEATED_FALLBACK: Pose[] = ['sit', 'stand'];
+const FALLBACK: Readonly<Record<Pose, readonly Pose[]>> = {
+  stand: ['stand'],
+  walk: ['walk', 'stand'],
+  run: ['run', 'walk', 'stand'],
+  sit: SEATED_FALLBACK,
+  type: ['type', ...SEATED_FALLBACK],
+  sleep: ['sleep', ...SEATED_FALLBACK],
+  wait: ['wait', ...SEATED_FALLBACK],
+  drink: ['drink', 'stand'],
+  use: ['use', 'stand'],
+  raise_hand: ['raise_hand', 'cheer', 'stand'],
+  talk: ['talk', 'stand'],
+  stretch: ['stretch', 'stand'],
+  read: ['read', 'stand'],
+  play: ['play', 'stand'],
+  cheer: ['cheer', 'laugh', 'stand'],
+  laugh: ['laugh', 'cheer', 'stand'],
+  game: ['game', 'stand'],
+  rps: ['rps', 'stand'],
+  groom: ['groom', 'stand'],
+  sulk: ['sulk', 'stand'],
+};
+const MOVING: ReadonlySet<Pose> = new Set<Pose>(['walk', 'run']);
+const DIRS: readonly SkinDir[] = ['down', 'up', 'left', 'right', 'all'];
+
+// ------------------------------------------------------------------ validação
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const posInt = (v: unknown, min = 1): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min;
+
+/** Valida o pack.json. Erros por personagem/animação descartam só o item, com o motivo em `problems`. */
+export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: string[] } {
+  const problems: string[] = [];
+  if (!isObj(raw) || raw.version !== 1 || !Array.isArray(raw.characters)) {
+    return { pack: null, problems: ['pack.json precisa de "version": 1 e da lista "characters"'] };
+  }
+  const characters: SkinCharacter[] = [];
+  const ids = new Set<string>();
+  raw.characters.forEach((c, i) => {
+    const where = `characters[${i}]`;
+    if (!isObj(c) || typeof c.id !== 'string' || !c.id || !isObj(c.anims)) {
+      problems.push(`${where}: precisa de "id" e "anims"`);
+      return;
+    }
+    if (ids.has(c.id)) {
+      problems.push(`${where}: id "${c.id}" repetido`);
+      return;
+    }
+    const base: Record<string, unknown> = { ...c };
+    const anims: Record<string, SkinAnim> = {};
+    for (const [name, a] of Object.entries(c.anims)) {
+      const anim = parseAnim(isObj(a) ? { ...base, ...a } : null, `${where}.anims.${name}`, problems);
+      if (anim) anims[name] = anim;
+    }
+    if (!Object.keys(anims).length) {
+      problems.push(`${where}: nenhuma animação válida`);
+      return;
+    }
+    const first = Object.values(anims)[0];
+    const anchor: [number, number] =
+      Array.isArray(c.anchor) && c.anchor.length === 2 && c.anchor.every((n) => typeof n === 'number')
+        ? [c.anchor[0] as number, c.anchor[1] as number]
+        : [first.frameW / 2, first.frameH - 1];
+    const scale = posInt(c.scale) && c.scale <= 4 ? c.scale : 1;
+    ids.add(c.id);
+    characters.push({ id: c.id, anchor, scale, anims });
+  });
+  if (!characters.length) return { pack: null, problems: [...problems, 'nenhum personagem válido'] };
+
+  const assign: Record<string, string> = {};
+  if (isObj(raw.assign)) {
+    for (const [agent, id] of Object.entries(raw.assign)) {
+      if (typeof id === 'string' && ids.has(id)) assign[agent] = id;
+      else problems.push(`assign.${agent}: personagem "${String(id)}" não existe`);
+    }
+  }
+  const poses: Partial<Record<Pose, string>> = {};
+  if (isObj(raw.poses)) {
+    for (const [pose, anim] of Object.entries(raw.poses)) {
+      if (pose in FALLBACK && typeof anim === 'string') poses[pose as Pose] = anim;
+      else problems.push(`poses.${pose}: pose desconhecida ou valor inválido`);
+    }
+  }
+  return { pack: { characters, assign, poses }, problems };
+}
+
+function parseAnim(a: Record<string, unknown> | null, where: string, problems: string[]): SkinAnim | null {
+  if (!a || typeof a.file !== 'string' || !a.file || !posInt(a.frameW) || !posInt(a.frameH)) {
+    problems.push(`${where}: precisa de "file", "frameW" e "frameH" (no personagem ou na animação)`);
+    return null;
+  }
+  if (a.file.includes('..') || a.file.startsWith('/') || a.file.includes(':')) {
+    problems.push(`${where}: "file" deve ser um caminho relativo dentro de skins/`);
+    return null;
+  }
+  const rows: Partial<Record<SkinDir, number>> = {};
+  if (isObj(a.rows)) {
+    for (const d of DIRS) if (posInt(a.rows[d], 0)) rows[d] = a.rows[d] as number;
+  } else {
+    rows.all = 0;
+  }
+  if (!Object.keys(rows).length) {
+    problems.push(`${where}: "rows" sem nenhuma direção válida (down, up, left, right ou all)`);
+    return null;
+  }
+  return {
+    file: a.file,
+    frameW: a.frameW,
+    frameH: a.frameH,
+    frames: posInt(a.frames) ? a.frames : 1,
+    ms: posInt(a.ms, 30) ? a.ms : 0,
+    rows,
+    x: posInt(a.x, 0) ? a.x : 0,
+    y: posInt(a.y, 0) ? a.y : 0,
+  };
+}
+
+// ------------------------------------------------------------------ escolha
+
+export function pickCharacter(pack: SkinPack, who: { seed: number; name: string }): SkinCharacter {
+  const id = pack.assign[who.name];
+  const named = id ? pack.characters.find((c) => c.id === id) : undefined;
+  return named ?? pack.characters[(who.seed >>> 0) % pack.characters.length];
+}
+
+function rowFor(anim: SkinAnim, dir: Dir): { row: number; mirror: boolean } | null {
+  const direct = anim.rows[dir];
+  if (direct !== undefined) return { row: direct, mirror: false };
+  const opposite = dir === 'left' ? 'right' : dir === 'right' ? 'left' : null;
+  const flipped = opposite ? anim.rows[opposite] : undefined;
+  if (flipped !== undefined) return { row: flipped, mirror: true };
+  if (anim.rows.all !== undefined) return { row: anim.rows.all, mirror: false };
+  const any = anim.rows.down ?? anim.rows.left ?? anim.rows.right ?? anim.rows.up;
+  return any === undefined ? null : { row: any, mirror: false };
+}
+
+/** Animação, linha e espelhamento para a pose/direção, seguindo poses → nome da pose → alternativas. */
+export function resolveFrame(pack: SkinPack, ch: SkinCharacter, pose: Pose, dir: Dir, defaultMs: number): ResolvedFrame | null {
+  const names = [pack.poses[pose], ...FALLBACK[pose]].filter((n): n is string => !!n);
+  for (const name of names) {
+    const anim = ch.anims[name];
+    if (!anim) continue;
+    const r = rowFor(anim, dir);
+    if (!r) continue;
+    const borrowedWalk = name === 'walk' && !MOVING.has(pose);
+    return { anim, ...r, frames: borrowedWalk ? 1 : anim.frames, ms: anim.ms || defaultMs };
+  }
+  // Último recurso: a primeira animação do personagem, parada.
+  const first = Object.values(ch.anims)[0];
+  const r = rowFor(first, dir);
+  return r ? { anim: first, ...r, frames: 1, ms: defaultMs } : null;
+}
+
+// ------------------------------------------------------------------ navegador
+
+interface Loaded {
+  pack: SkinPack;
+  images: Map<string, CanvasImageSource>;
+  generation: number;
+}
+
+let loaded: Loaded | null = null;
+let generation = 0;
+const spriteCache = new Map<string, Sprite>();
+
+export function skinPackActive(): boolean {
+  return loaded !== null;
+}
+
+/** Só aparências marcadas (agentes do próprio escritório) e com pacote carregado usam sprites. */
+export function skinFor(a: Appearance, pose: Pose, dir: Dir, defaultMs: number): { ch: SkinCharacter; f: ResolvedFrame } | null {
+  if (!loaded || !a.pack) return null;
+  const ch = pickCharacter(loaded.pack, a.pack);
+  const f = resolveFrame(loaded.pack, ch, pose, dir, defaultMs);
+  return f && loaded.images.has(f.anim.file) ? { ch, f } : null;
+}
+
+export function skinSprite(a: Appearance, pose: Pose, dir: Dir, frame: number, defaultMs: number): Sprite | null {
+  const s = skinFor(a, pose, dir, defaultMs);
+  if (!s || !loaded) return null;
+  const { ch, f } = s;
+  const i = ((Math.floor(frame) % f.frames) + f.frames) % f.frames;
+  const key = `${loaded.generation}|${ch.id}|${f.anim.file}|${f.anim.x}|${f.anim.y}|${f.row}|${i}|${f.mirror ? 1 : 0}`;
+  let sprite = spriteCache.get(key);
+  if (!sprite) {
+    const img = loaded.images.get(f.anim.file)!;
+    const { frameW: w, frameH: h } = f.anim;
+    const k = ch.scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = w * k;
+    canvas.height = h * k;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = false;
+      if (f.mirror) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(img, f.anim.x + i * w, f.anim.y + f.row * h, w, h, 0, 0, w * k, h * k);
+    }
+    const ax = (f.mirror ? w - ch.anchor[0] : ch.anchor[0]) * k;
+    sprite = { canvas, ax: Math.round(ax), ay: Math.round(ch.anchor[1] * k) };
+    if (spriteCache.size > 4000) spriteCache.clear();
+    spriteCache.set(key, sprite);
+  }
+  return sprite;
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`não carregou ${url}`));
+    img.src = url;
+  });
+}
+
+/**
+ * Carrega skins/pack.json e as imagens. Sem pacote (o servidor devolve o index.html do SPA para caminho
+ * inexistente) ou com pack.json inválido, fica tudo como antes. Imagem que falha derruba só as animações dela.
+ */
+export function loadSkinPack(base = 'skins/'): Promise<boolean> {
+  pending ??= loadPack(base);
+  return pending;
+}
+
+let pending: Promise<boolean> | null = null;
+
+async function loadPack(base: string): Promise<boolean> {
+  let raw: unknown;
+  try {
+    const res = await fetch(new URL(`${base}pack.json`, document.baseURI), { cache: 'no-cache' });
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return false;
+    raw = await res.json();
+  } catch {
+    return false;
+  }
+  const { pack, problems } = parseSkinPack(raw);
+  for (const p of problems) console.warn(`[skins] ${p}`);
+  if (!pack) return false;
+  const files = new Set(pack.characters.flatMap((c) => Object.values(c.anims).map((a) => a.file)));
+  const images = new Map<string, CanvasImageSource>();
+  await Promise.all(
+    [...files].map(async (file) => {
+      try {
+        images.set(file, await loadImage(new URL(`${base}${file}`, document.baseURI).href));
+      } catch (e) {
+        console.warn(`[skins] ${(e as Error).message}`);
+      }
+    }),
+  );
+  if (!images.size) return false;
+  loaded = { pack, images, generation: ++generation };
+  console.info(`[skins] pacote carregado: ${pack.characters.length} personagem(ns), ${images.size} imagem(ns)`);
+  return true;
+}

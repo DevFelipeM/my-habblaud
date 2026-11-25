@@ -8,3 +8,8 @@ scripts/assets/.cache/
 
 # Configurações locais do Claude Code e caches de geração
 .claude/
+
+# Pacote de sprites local (client/public/skins/README.md): as imagens são de quem instala
+client/public/skins/*
+!client/public/skins/README.md
+!client/public/skins/exemplo/

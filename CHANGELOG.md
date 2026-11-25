@@ -10,6 +10,15 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Pacote de sprites para os agentes do seu escritório.** Com um `pack.json` e imagens em `client/public/skins/`,
+  os agentes do seu escritório passam a ser desenhados com os seus sprites: andar nas quatro direções (a esquerda
+  espelhada serve de direita), poses com animação própria ou a alternativa mais próxima e um personagem fixo por
+  agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
+  boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
+  `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+
 ## [1.0.3] - 2026-10-16
 
 ### Corrigido

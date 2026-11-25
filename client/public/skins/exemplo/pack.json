@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "blob-verde",
+      "file": "blob-verde.png",
+      "frameW": 32,
+      "frameH": 32,
+      "anchor": [16, 30],
+      "anims": {
+        "walk": { "frames": 4, "ms": 140, "rows": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "sleep": { "frames": 2, "ms": 900, "rows": { "all": 4 } }
+      }
+    },
+    {
+      "id": "blob-laranja",
+      "file": "blob-laranja.png",
+      "frameW": 32,
+      "frameH": 32,
+      "anchor": [16, 30],
+      "anims": {
+        "walk": { "frames": 4, "ms": 140, "rows": { "down": 0, "left": 1, "right": 2, "up": 3 } },
+        "sleep": { "frames": 2, "ms": 900, "rows": { "all": 4 } }
+      }
+    }
+  ],
+  "assign": {},
+  "poses": {}
+}

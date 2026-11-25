@@ -934,8 +934,8 @@ export class Renderer {
   /** Sprite do personagem no frame da animação (tolera arte sem a pose: contagem/duração inválidas). */
   private charSprite(req: CharacterFrameRequest, animT: number): Sprite {
     const { art } = this;
-    const count = Math.max(1, art.poseFrameCount(req.pose) || 1);
-    const dur = Math.max(30, art.poseFrameDuration(req.pose) || 500);
+    const count = Math.max(1, art.poseFrameCount(req.pose, req.appearance) || 1);
+    const dur = Math.max(30, art.poseFrameDuration(req.pose, req.appearance) || 500);
     req.frame = Math.floor(animT / dur) % count;
     return art.characterSprite(req);
   }

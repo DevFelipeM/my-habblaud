@@ -93,6 +93,8 @@ export interface Appearance {
   facialHair?: 'none' | 'stubble' | 'beard' | 'mustache' | 'goatee';
   /** (Opcional, aditivo) Parte de baixo da roupa. Ausente = calça. */
   bottomStyle?: 'pants' | 'shorts' | 'skirt';
+  /** (Opcional, aditivo) Agente do próprio escritório: com pacote de sprites carregado (art/skins.ts), vira sprite do pacote. */
+  pack?: { seed: number; name: string };
 }
 
 export interface Rect {
@@ -339,9 +341,10 @@ export interface ArtModule {
   appearanceFromSeed(seed: number, opts?: { look?: 'f' | 'm'; sub?: boolean; parts?: AppearanceParts }): Appearance;
   /** Ancoragem: (ax, ay) = centro dos pés (ponto no chão). Personagem ocupa ~14–18px de largura e ~24–28px de altura. */
   characterSprite(req: CharacterFrameRequest): Sprite;
-  poseFrameCount(pose: Pose): number;
+  /** `appearance` (opcional, aditivo): com pacote de sprites, a contagem é a da animação do pacote. */
+  poseFrameCount(pose: Pose, appearance?: Appearance): number;
   /** Duração de cada frame da pose em ms. */
-  poseFrameDuration(pose: Pose): number;
+  poseFrameDuration(pose: Pose, appearance?: Appearance): number;
   /**
    * `opts.seed` (opcional, aditivo) varia os detalhes de itens repetidos (objetos sobre a mesa, livros da
    * estante, pastas...). Sem seed, usa a variação 0. Sprites continuam em cache por (kind, variant, state, seed % N).

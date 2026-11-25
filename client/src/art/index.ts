@@ -32,10 +32,12 @@ import { CHUNK_PX, floorChunk } from './surfaces/floor';
 import { WALL_CAP_H, WALL_FACE_H, capColor, southWallTile, wallFaceTile } from './surfaces/walls';
 import { renderRug } from './surfaces/rug';
 import { roomTheme as roomThemePure } from './theme';
+import { skinFor, skinSprite } from './skins';
 
 export * from './api';
 export { hash32 };
 export { drawBoard, drawClock, drawScreen, drawWindowView, footballLance };
+export { loadSkinPack } from './skins';
 export { editorConflict, editorOptions, fitToOptions, type EditorOptions } from './character/appearance';
 
 // ------------------------------------------------------------------ canvas e cache
@@ -92,15 +94,21 @@ export function appearanceFromSeed(seed: number, opts: { look?: 'f' | 'm'; sub?:
   return appearanceFromSeedPure(seed, opts);
 }
 
-export function poseFrameCount(pose: Pose): number {
-  return POSE_FRAMES[pose] ?? 1;
+export function poseFrameCount(pose: Pose, appearance?: Appearance): number {
+  const s = appearance?.pack ? skinFor(appearance, pose, 'down', POSE_DURATION[pose] ?? 500) : null;
+  return s?.f.frames ?? POSE_FRAMES[pose] ?? 1;
 }
 
-export function poseFrameDuration(pose: Pose): number {
-  return POSE_DURATION[pose] ?? 500;
+export function poseFrameDuration(pose: Pose, appearance?: Appearance): number {
+  const s = appearance?.pack ? skinFor(appearance, pose, 'down', POSE_DURATION[pose] ?? 500) : null;
+  return s?.f.ms ?? POSE_DURATION[pose] ?? 500;
 }
 
 export function characterSprite(req: CharacterFrameRequest): Sprite {
+  if (req.appearance.pack) {
+    const skinned = skinSprite(req.appearance, req.pose, req.dir, req.frame, POSE_DURATION[req.pose] ?? 500);
+    if (skinned) return skinned;
+  }
   const n = poseFrameCount(req.pose);
   const frame = ((Math.floor(req.frame) % n) + n) % n;
   const seated = isSeated(req.pose, req.seated);
