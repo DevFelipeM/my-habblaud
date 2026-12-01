@@ -108,12 +108,57 @@ def pick_walk(frames: list[Image.Image], count: int = 2) -> list[Image.Image]:
     return [frames[i] for i in chosen]
 
 
-def build(pokemon_id: int, ms: int, scale: float = 1) -> dict:
+FILTERS = {"box": Image.BOX, "nearest": Image.NEAREST, "lanczos": Image.LANCZOS}
+
+
+def shrink(frames: list[Image.Image], palette: set[tuple[int, int, int]], factor: float, filter_name: str) -> list[Image.Image]:
+    """Reduz os quadros já no arquivo, sem depender de escala fracionária no navegador.
+
+    Pixel art só fecha certo em múltiplo inteiro; fora dele, o filtro "box" (média da área) seguido de um encaixe na
+    paleta original dá bordas regulares e cores puras, sem o serrilhado do vizinho-mais-próximo nem o borrão do
+    Lanczos.
+    """
+    out = []
+    for im in frames:
+        w = max(1, round(im.width * factor))
+        h = max(1, round(im.height * factor))
+        small = im.resize((w, h), FILTERS[filter_name])
+        if filter_name != "nearest":
+            small = snap_to_palette(small, palette)
+        out.append(small)
+    return out
+
+
+def snap_to_palette(im: Image.Image, palette: set[tuple[int, int, int]], alpha_thr: int = 128) -> Image.Image:
+    """Cada pixel do quadro reduzido volta a ser uma cor da arte original (e o alfa fica 0 ou 255)."""
+    px = im.load()
+    cores = list(palette)
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a < alpha_thr:
+                px[x, y] = (0, 0, 0, 0)
+                continue
+            melhor, dist = None, None
+            for (pr, pg, pb) in cores:
+                d = (r - pr) ** 2 * 0.3 + (g - pg) ** 2 * 0.59 + (b - pb) ** 2 * 0.11
+                if dist is None or d < dist:
+                    dist, melhor = d, (pr, pg, pb, 255)
+            px[x, y] = melhor
+    return im
+
+
+def build(pokemon_id: int, ms: int, scale: float = 1, filter_name: str = "box") -> dict:
     front_raw, front_anim = frames_of(pokemon_id, back=False)
     back_raw, back_anim = frames_of(pokemon_id, back=True)
     # Sprite estático (sem animação no jogo) vira um quadro só: melhor um andar parado do que dois iguais se mexendo.
     front = pick_walk(front_raw) if front_anim else front_raw
     back = pick_walk(back_raw) if back_anim else back_raw
+
+    if scale != 1:
+        palette = {c[:3] for im in front + back for c in im.getdata() if c[3] > 128}
+        front = shrink(front, palette, scale, filter_name)
+        back = shrink(back, palette, scale, filter_name)
 
     frame_w = max(im.width for im in front + back)
     frame_h = max(im.height for im in front + back)
@@ -136,7 +181,7 @@ def build(pokemon_id: int, ms: int, scale: float = 1) -> dict:
         "frameW": frame_w,
         "frameH": frame_h,
         "anchor": [frame_w // 2, frame_h - 1],
-        "scale": scale,
+        "scale": 1,
         "anims": {
             "walk": {"frames": cols, "ms": ms, "rows": rows},
             "stand": {"frames": 1, "ms": 600, "rows": rows},
@@ -159,14 +204,17 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="+", type=int, help="números da Pokédex (ex.: 4 para Charmander)")
     ap.add_argument("--ms", type=int, default=200, help="duração de cada quadro da caminhada")
-    ap.add_argument("--scale", type=float, default=1, help="tamanho do sprite (0.25 a 4; padrão 1)")
+    ap.add_argument("--scale", type=float, default=1,
+                    help="reduz a arte já no arquivo (0.5 a 1; padrão 1, sem mexer)")
+    ap.add_argument("--filter", default="box", choices=sorted(FILTERS),
+                    help="filtro da redução (padrão: box, que encaixa na paleta original)")
     ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
                     help="liga o personagem a um agente do escritório (repetível)")
     ap.add_argument("--only", action="store_true",
                     help="descarta os outros personagens do pacote (todo agente do escritório vira Pokémon)")
     args = ap.parse_args()
 
-    characters = [build(pid, args.ms, args.scale) for pid in args.ids]
+    characters = [build(pid, args.ms, args.scale, args.filter) for pid in args.ids]
     merge_pack(characters, args.only)
     for c in characters:
         print(f"{c['id']} ({c['label']}): {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")

@@ -57,6 +57,9 @@ Personagem:
 - `anchor`: ponto dos pés dentro do quadro, em px. Padrão: centro, na última linha do quadro.
 - `scale`: tamanho do personagem em relação ao quadro da imagem, de 0.25 a 4 (aceita passo de 0.05: 0.8, 1.25...).
   Padrão 1. O boneco original tem 24x34 px, então abaixo de 1 o sprite fica menor que ele.
+  Fora de múltiplo inteiro a arte sempre deforma um pouco (a cada 10 pixels um cai fora). Para reduzir sem
+  serrilhado, gere a folha já menor com `scripts/pokemon-sprites.py --scale 0.9`, que reduz o arquivo e encaixa
+  cada pixel na paleta original, e deixe o `scale` em 1.
 
 Animação:
 

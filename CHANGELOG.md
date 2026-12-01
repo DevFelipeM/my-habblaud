@@ -18,6 +18,9 @@ do meio (0.**3**.0).
   agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
   boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
   `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+- **Redução da arte sem borrar.** O `scripts/pokemon-sprites.py --scale` reduz as folhas na geração: filtro de
+  média da área e cada pixel encaixado na paleta original, com alfa só em 0 ou 255. Dá o mesmo tamanho da escala
+  fracionária, com bordas regulares e sem cor inventada.
 - **Escala fracionária no pacote.** O `scale` do `pack.json` aceita de 0.25 a 4 em passos de 0.05 (0.8, 1.25...),
   para acertar o tamanho do sprite sem editar as imagens.
 - **Avatares com o sprite.** Com o pacote carregado, o avatar do agente na lista e na gaveta passa a ser o sprite dele,
