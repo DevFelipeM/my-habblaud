@@ -1,24 +1,21 @@
-// Editor do personagem na gaveta do agente: nome, "Sortear" e as peças (pele, cabelo, roupa...) com prévia de corpo
-// inteiro (appearance-fields.ts, o mesmo do personagem do Habblaud World). Com um pacote de sprites carregado
-// (art/skins.ts), aparece também a escolha do sprite do agente. "Salvar" grava o personagem do projeto (a sala) no
-// servidor; a escolha do sprite é local (localStorage) e vale na hora. As regras puras (quando aparece, rótulos, o que
-// vai em `parts`) estão em character-model.ts.
+// Editor do personagem na gaveta do agente: nome e a escolha do sprite. Com um pacote de sprites carregado
+// (art/skins.ts), aparece a seção "Sprite do personagem"; sem pacote, fica só o nome. "Salvar" grava o personagem do
+// projeto (a sala) no servidor; a escolha do sprite é local (localStorage) e vale na hora. As regras puras (quando
+// aparece, rótulos) estão em character-model.ts.
 import { NAME_MAX } from '../../../shared/appearance';
 import type { AgentInfo } from '../../../shared/types';
 import { appearanceFromSeed } from '../art';
-import type { Appearance } from '../art/api';
 import { packCharacters, setSkinChoice, skinChoice, skinPreview } from '../art/skins';
 import { AppearanceFields } from './appearance-fields';
-import { canEditCharacter, changedParts } from './character-model';
+import { canEditCharacter } from './character-model';
 import type { UiContext } from './context';
 import { h, iconButton, setAttr, setHidden, setText } from './dom';
 import { ICONS } from './icons';
 import { access } from '../net/access';
 import { tr } from '../../../shared/i18n';
 
-function randomSeed(): number {
-  return crypto.getRandomValues(new Uint32Array(1))[0];
-}
+/** Pixels de tela por pixel do sprite na prévia (3 deixa a maioria dos sprites em 138 px de altura, como o boneco). */
+const SPRITE_PREVIEW_MAX = 136;
 
 export class CharacterEditor {
   /** Lápis "Editar personagem", ao lado do nome no topo da gaveta. */
@@ -31,10 +28,8 @@ export class CharacterEditor {
   private busy = false;
   private confirmingReset = false;
   private seed = 0;
-  private look: 'f' | 'm' = 'f';
-  /** Aparência sorteada pela seed (sem peças): o que não mudar não vai em `parts`. */
-  private base: Appearance | null = null;
   private readonly fields = new AppearanceFields();
+  private readonly spritePreview: HTMLCanvasElement;
   private readonly skinBox: HTMLElement;
   private readonly skinOptions: HTMLElement;
   private readonly nameInput: HTMLInputElement;
@@ -48,7 +43,7 @@ export class CharacterEditor {
     this.button.hidden = true;
 
     this.nameInput = h('input', { class: 'ui-char__name', type: 'text', attrs: { maxlength: NAME_MAX, autocomplete: 'off', spellcheck: 'false' } });
-    const roll = h('button', { class: 'ui-btn ui-btn--sm', type: 'button', text: tr('Sortear'), title: tr('Sortear outra aparência (desfaz as peças escolhidas)'), on: { click: () => this.roll() } });
+    this.spritePreview = h('canvas', { class: 'ui-char__preview', role: 'img', hidden: true, attrs: { 'aria-label': tr('Prévia do personagem') } });
     this.error = h('p', { class: 'ui-char__error', role: 'alert', hidden: true });
     this.saveBtn = h('button', { class: 'ui-btn ui-btn--primary', type: 'button', text: tr('Salvar'), on: { click: () => void this.save() } });
     const cancel = h('button', { class: 'ui-btn', type: 'button', text: tr('Cancelar'), on: { click: () => this.cancel() } });
@@ -68,10 +63,10 @@ export class CharacterEditor {
         'div',
         { class: 'ui-char__top' },
         this.fields.preview,
-        h('div', { class: 'ui-char__head' }, h('label', { class: 'ui-char__label' }, h('span', { text: tr('Nome') }), this.nameInput), roll),
+        this.spritePreview,
+        h('div', { class: 'ui-char__head' }, h('label', { class: 'ui-char__label' }, h('span', { text: tr('Nome') }), this.nameInput)),
       ),
       h('p', { class: 'ui-muted ui-small', text: tr('Vale para o projeto: a próxima sessão nesta sala chega com este personagem.') }),
-      this.fields.groups,
       this.skinBox,
       this.error,
       h('div', { class: 'ui-char__actions' }, this.saveBtn, cancel, this.resetBtn),
@@ -109,8 +104,6 @@ export class CharacterEditor {
     if (!a) return;
     this.editId++;
     this.seed = a.seed;
-    this.look = a.look;
-    this.base = appearanceFromSeed(a.seed, { look: a.look });
     this.nameInput.value = a.name;
     this.confirmingReset = false;
     setText(this.resetBtn, tr('Voltar ao sorteio'));
@@ -119,10 +112,32 @@ export class CharacterEditor {
     this.editing = true;
     setHidden(this.el, false);
     setAttr(this.button, 'aria-expanded', 'true');
-    this.fields.set({ ...this.base, ...a.parts });
+    this.fields.set({ ...appearanceFromSeed(a.seed, { look: a.look }), ...a.parts });
     this.fillSkins();
+    this.paintPreview();
     this.nameInput.focus();
     this.nameInput.select();
+  }
+
+  /** A prévia mostra o sprite escolhido; sem escolha, o boneco do personagem. */
+  private paintPreview(): void {
+    const agent = this.ctx.agent(this.agentId);
+    const id = agent ? skinChoice(agent.name) : null;
+    const sprite = id ? skinPreview(id, 'stand', 'down') : null;
+    setHidden(this.fields.preview, !!sprite);
+    setHidden(this.spritePreview, !sprite);
+    if (!sprite) return;
+    const { canvas } = sprite;
+    const k = Math.max(1, Math.floor(SPRITE_PREVIEW_MAX / canvas.height));
+    this.spritePreview.width = canvas.width * k;
+    this.spritePreview.height = canvas.height * k;
+    this.spritePreview.style.width = `${canvas.width * k}px`;
+    this.spritePreview.style.height = `${canvas.height * k}px`;
+    const ctx = this.spritePreview.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, this.spritePreview.width, this.spritePreview.height);
+    ctx.drawImage(canvas, 0, 0, this.spritePreview.width, this.spritePreview.height);
   }
 
   /** Os sprites do pacote (art/skins.ts) para escolher; sem pacote carregado, a seção nem aparece. */
@@ -171,6 +186,7 @@ export class CharacterEditor {
     if (!agent) return;
     setSkinChoice(agent.name, id);
     this.fillSkins();
+    this.paintPreview();
     this.ctx.announce(id ? tr('Sprite trocado: {0}.', [label]) : tr('O sprite voltou ao sorteio.'));
   }
 
@@ -189,22 +205,16 @@ export class CharacterEditor {
     this.button.focus();
   }
 
-  private roll(): void {
-    this.seed = randomSeed();
-    this.base = appearanceFromSeed(this.seed, { look: this.look });
-    this.fields.set({ ...this.base });
-  }
-
   private async save(): Promise<void> {
-    const draft = this.fields.value;
-    if (this.busy || !this.base || !draft) return;
+    if (this.busy) return;
     const name = this.nameInput.value.trim();
     if (!name) return this.showError(tr('Dê um nome ao personagem.'));
     const id = this.agentId;
     const editId = this.editId;
     this.busy = true;
     this.saveBtn.disabled = true;
-    const err = await this.ctx.store.saveCharacter(id, { name, seed: this.seed, parts: changedParts(this.base, draft) });
+    // Só o nome muda: as peças vão vazias, e a aparência continua a sorteada pela semente.
+    const err = await this.ctx.store.saveCharacter(id, { name, seed: this.seed, parts: {} });
     if (!this.editing || this.agentId !== id || this.editId !== editId) return;
     this.busy = false;
     this.saveBtn.disabled = false;

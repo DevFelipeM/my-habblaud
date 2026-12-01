@@ -18,6 +18,9 @@ do meio (0.**3**.0).
   agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
   boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
   `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+- **Editor do personagem mais direto.** Com o sprite escolhido na interface, o editor da gaveta ficou só com o nome
+  (as peças de pele, cabelo, roupa e companhia continuam no personagem do Habblaud World) e a prévia passa a mostrar o
+  sprite do agente.
 - **Escolha do sprite na interface.** Com o pacote carregado, o editor do personagem ganha a seção "Sprite do
   personagem": um botão por personagem do pacote, com prévia e nome, e o "Sorteio" para voltar ao escolhido pela
   semente. A troca vale na hora e fica no navegador, por agente, vencendo o `assign` do `pack.json`.
