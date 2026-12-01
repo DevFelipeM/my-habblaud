@@ -55,7 +55,8 @@ Personagem:
 - `file`, `frameW`, `frameH`, `rows`, `x`, `y`: valem para todas as animações do personagem, e cada animação pode
   trocar qualquer um deles (por exemplo, outra folha para dormir).
 - `anchor`: ponto dos pés dentro do quadro, em px. Padrão: centro, na última linha do quadro.
-- `scale`: ampliação inteira de 1 a 4. Padrão 1. O boneco original tem 24x34 px.
+- `scale`: tamanho do personagem em relação ao quadro da imagem, de 0.25 a 4 (aceita passo de 0.05: 0.8, 1.25...).
+  Padrão 1. O boneco original tem 24x34 px, então abaixo de 1 o sprite fica menor que ele.
 
 Animação:
 

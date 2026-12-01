@@ -81,6 +81,9 @@ const CHOICE_KEY = 'habblaud:skins:assign';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const posInt = (v: unknown, min = 1): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min;
+/** `scale` do personagem: 0.25 a 4, em passos de 0.05; fora disso (ou ausente), fica 1. */
+const parseScale = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0.25 && v <= 4 ? Math.round(v * 20) / 20 : 1;
 
 /** Valida o pack.json. Erros por personagem/animação descartam só o item, com o motivo em `problems`. */
 export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: string[] } {
@@ -115,7 +118,7 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
       Array.isArray(c.anchor) && c.anchor.length === 2 && c.anchor.every((n) => typeof n === 'number')
         ? [c.anchor[0] as number, c.anchor[1] as number]
         : [first.frameW / 2, first.frameH - 1];
-    const scale = posInt(c.scale) && c.scale <= 4 ? c.scale : 1;
+    const scale = parseScale(c.scale);
     const label = typeof c.label === 'string' && c.label.trim() ? c.label.trim().slice(0, LABEL_MAX) : c.id;
     ids.add(c.id);
     characters.push({ id: c.id, label, anchor, scale, anims });
@@ -325,17 +328,19 @@ function drawSkin(ch: SkinCharacter, f: ResolvedFrame, frame: number): Sprite | 
     const img = loaded.images.get(f.anim.file)!;
     const { frameW: w, frameH: h } = f.anim;
     const k = ch.scale;
-    const canvas = document.createElement('canvas');
-    canvas.width = w * k;
-    canvas.height = h * k;
-    const ctx = canvas.getContext('2d');
+    const cw = Math.max(1, Math.round(w * k));
+    const ch2 = Math.max(1, Math.round(h * k));
+    const canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch2;
+    const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.imageSmoothingEnabled = false;
       if (f.mirror) {
-        ctx.translate(canvas.width, 0);
+        ctx.translate(cw, 0);
         ctx.scale(-1, 1);
       }
-      ctx.drawImage(img, f.anim.x + i * w, f.anim.y + f.row * h, w, h, 0, 0, w * k, h * k);
+      ctx.drawImage(img, f.anim.x + i * w, f.anim.y + f.row * h, w, h, 0, 0, cw, ch2);
     }
     const ax = (f.mirror ? w - ch.anchor[0] : ch.anchor[0]) * k;
     sprite = { canvas, ax: Math.round(ax), ay: Math.round(ch.anchor[1] * k) };

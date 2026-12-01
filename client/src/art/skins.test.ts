@@ -25,6 +25,19 @@ describe('parseSkinPack', () => {
     expect(c.anims.stand).toMatchObject({ frames: 1, ms: 0 });
   });
 
+  it('aceita escala fracionária (0.25 a 4) e ignora o resto', () => {
+    const p = pack({
+      version: 1,
+      characters: [
+        { id: 'menor', scale: 0.8, ...grid, anims: { walk: {} } },
+        { id: 'maior', scale: 1.25, ...grid, anims: { walk: {} } },
+        { id: 'zero', scale: 0, ...grid, anims: { walk: {} } },
+        { id: 'demais', scale: 9, ...grid, anims: { walk: {} } },
+      ],
+    });
+    expect(p.characters.map((c) => c.scale)).toEqual([0.8, 1.25, 1, 1]);
+  });
+
   it('mostra o label do personagem e cai no id quando ele falta', () => {
     const p = pack({
       version: 1,

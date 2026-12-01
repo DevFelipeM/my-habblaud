@@ -108,7 +108,7 @@ def pick_walk(frames: list[Image.Image], count: int = 2) -> list[Image.Image]:
     return [frames[i] for i in chosen]
 
 
-def build(pokemon_id: int, ms: int) -> dict:
+def build(pokemon_id: int, ms: int, scale: float = 1) -> dict:
     front_raw, front_anim = frames_of(pokemon_id, back=False)
     back_raw, back_anim = frames_of(pokemon_id, back=True)
     # Sprite estático (sem animação no jogo) vira um quadro só: melhor um andar parado do que dois iguais se mexendo.
@@ -136,7 +136,7 @@ def build(pokemon_id: int, ms: int) -> dict:
         "frameW": frame_w,
         "frameH": frame_h,
         "anchor": [frame_w // 2, frame_h - 1],
-        "scale": 1,
+        "scale": scale,
         "anims": {
             "walk": {"frames": cols, "ms": ms, "rows": rows},
             "stand": {"frames": 1, "ms": 600, "rows": rows},
@@ -159,13 +159,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="+", type=int, help="números da Pokédex (ex.: 4 para Charmander)")
     ap.add_argument("--ms", type=int, default=200, help="duração de cada quadro da caminhada")
+    ap.add_argument("--scale", type=float, default=1, help="tamanho do sprite (0.25 a 4; padrão 1)")
     ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
                     help="liga o personagem a um agente do escritório (repetível)")
     ap.add_argument("--only", action="store_true",
                     help="descarta os outros personagens do pacote (todo agente do escritório vira Pokémon)")
     args = ap.parse_args()
 
-    characters = [build(pid, args.ms) for pid in args.ids]
+    characters = [build(pid, args.ms, args.scale) for pid in args.ids]
     merge_pack(characters, args.only)
     for c in characters:
         print(f"{c['id']} ({c['label']}): {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")
