@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Baixa sprites animados de Pokémon (PokeAPI/sprites) e monta as folhas do pacote local de skins.
+"""Baixa sprites de Pokémon (PokeAPI/sprites) e monta as folhas do pacote local de skins.
 
 Uso:
     python3 scripts/pokemon-sprites.py 4
-    python3 scripts/pokemon-sprites.py 4 7 25 --ms 200
+    python3 scripts/pokemon-sprites.py 4 7 25 --source static
+    python3 scripts/pokemon-sprites.py 1 4 7 --only --scale 0.9
 
 Para cada número da Pokédex gera client/public/skins/pokemon-<id>.png com duas linhas (0 = de frente, 1 = de costas)
 e os quadros do ciclo de caminhada lado a lado, e registra o personagem em client/public/skins/pack.json.
+
+`--source` escolhe a arte: "animated" (Black/White animado, 2 quadros por direção, o padrão), "static" (o mesmo
+Black/White parado, um quadro), "emerald" (GBA) e "diamond" (DS). Arte estática é desenhada nativamente menor e vem
+com pixel 1:1, sem redução e sem deformação; o preço é o andar parado.
 
 As imagens são da Nintendo/Game Freak: uso local, fora do git (client/public/skins/ está no .gitignore).
 """
@@ -18,7 +23,14 @@ from pathlib import Path
 
 from PIL import Image, ImageSequence
 
-BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated"
+SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
+SPRITE_SETS = {
+    "animated": (f"{SPRITES}/versions/generation-v/black-white/animated", True),
+    "static": (f"{SPRITES}/versions/generation-v/black-white", False),
+    "emerald": (f"{SPRITES}/versions/generation-iii/emerald", False),
+    "diamond": (f"{SPRITES}/versions/generation-iv/diamond-pearl", False),
+    "default": (SPRITES, False),
+}
 API = "https://pokeapi.co/api/v2/pokemon"
 ROOT = Path(__file__).resolve().parent.parent
 SKINS = ROOT / "client" / "public" / "skins"
@@ -55,21 +67,23 @@ def download(url: str, dest: Path) -> bool:
     return True
 
 
-def frames_of(pokemon_id: int, back: bool) -> tuple[list[Image.Image], bool]:
-    """Quadros de frente (ou de costas) e se eles são animados.
+def frames_of(pokemon_id: int, back: bool, source: str = "animated") -> tuple[list[Image.Image], bool]:
+    """Quadros de frente (ou de costas) e se eles são animados, na arte pedida.
 
-    O animado do Black/White só existe até o 649: do 650 em diante (Froakie, por exemplo) cai no sprite estático, que é
-    um quadro só, recortado nas bordas transparentes para os pés ficarem no lugar certo.
+    Sem a arte pedida (o animado do Black/White só existe até o 649, e o GBA só até o 386, por exemplo), cai no sprite
+    padrão do Pokémon, que é um quadro só.
     """
-    suffix = "-back" if back else ""
-    gif = CACHE / f"{pokemon_id}{suffix}.gif"
-    if download(f"{BASE}/{'back/' if back else ''}{pokemon_id}.gif", gif):
-        im = Image.open(gif)
-        return trim([f.convert("RGBA") for f in ImageSequence.Iterator(im)]), True
-    png = CACHE / f"{pokemon_id}{suffix}.png"
-    download(f"{STATIC}/{'back/' if back else ''}{pokemon_id}.png", png)
-    im = Image.open(png).convert("RGBA")
-    return trim([im]), False
+    for name in (source, "default"):
+        base, animated = SPRITE_SETS[name]
+        suffix = "-back" if back else ""
+        ext = "gif" if animated else "png"
+        path = CACHE / f"{pokemon_id}{suffix}.{name}.{ext}"
+        if not download(f"{base}/{'back/' if back else ''}{pokemon_id}.{ext}", path):
+            continue
+        im = Image.open(path)
+        frames = [f.convert("RGBA") for f in ImageSequence.Iterator(im)] if animated else [im.convert("RGBA")]
+        return trim(frames), animated
+    raise SystemExit(f"sem sprite para o {pokemon_id} ({'costas' if back else 'frente'})")
 
 
 def trim(frames: list[Image.Image]) -> list[Image.Image]:
@@ -148,9 +162,9 @@ def snap_to_palette(im: Image.Image, palette: set[tuple[int, int, int]], alpha_t
     return im
 
 
-def build(pokemon_id: int, ms: int, scale: float = 1, filter_name: str = "box") -> dict:
-    front_raw, front_anim = frames_of(pokemon_id, back=False)
-    back_raw, back_anim = frames_of(pokemon_id, back=True)
+def build(pokemon_id: int, ms: int, scale: float = 1, filter_name: str = "box", source: str = "animated") -> dict:
+    front_raw, front_anim = frames_of(pokemon_id, back=False, source=source)
+    back_raw, back_anim = frames_of(pokemon_id, back=True, source=source)
     # Sprite estático (sem animação no jogo) vira um quadro só: melhor um andar parado do que dois iguais se mexendo.
     front = pick_walk(front_raw) if front_anim else front_raw
     back = pick_walk(back_raw) if back_anim else back_raw
@@ -208,13 +222,15 @@ def main() -> int:
                     help="reduz a arte já no arquivo (0.5 a 1; padrão 1, sem mexer)")
     ap.add_argument("--filter", default="box", choices=sorted(FILTERS),
                     help="filtro da redução (padrão: box, que encaixa na paleta original)")
+    ap.add_argument("--source", default="animated", choices=sorted(SPRITE_SETS),
+                    help="arte de origem (padrão: animated; static vem 1:1, sem redução)")
     ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
                     help="liga o personagem a um agente do escritório (repetível)")
     ap.add_argument("--only", action="store_true",
                     help="descarta os outros personagens do pacote (todo agente do escritório vira Pokémon)")
     args = ap.parse_args()
 
-    characters = [build(pid, args.ms, args.scale, args.filter) for pid in args.ids]
+    characters = [build(pid, args.ms, args.scale, args.filter, args.source) for pid in args.ids]
     merge_pack(characters, args.only)
     for c in characters:
         print(f"{c['id']} ({c['label']}): {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")

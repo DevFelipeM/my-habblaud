@@ -18,6 +18,9 @@ do meio (0.**3**.0).
   agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
   boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
   `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+- **Escolha da arte de origem no script.** `--source` aceita `animated` (Black/White animado), `static` (o mesmo
+  Black/White parado), `emerald` (GBA) e `diamond` (DS). As artes estáticas já vêm desenhadas menores e entram
+  1:1, sem redução e sem deformação; o preço é o andar parado.
 - **Redução da arte sem borrar.** O `scripts/pokemon-sprites.py --scale` reduz as folhas na geração: filtro de
   média da área e cada pixel encaixado na paleta original, com alfa só em 0 ou 255. Dá o mesmo tamanho da escala
   fracionária, com bordas regulares e sem cor inventada.
