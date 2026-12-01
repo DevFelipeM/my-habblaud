@@ -14,6 +14,14 @@ As imagens ficam só na sua máquina: tudo nesta pasta, menos este README e o `e
 
 Para desligar, apague o `pack.json` desta pasta e recompile.
 
+## Escolher o sprite pela interface
+
+Com o pacote carregado, o editor do personagem (o lápis ao lado do nome do agente na gaveta) ganha a seção "Sprite
+do personagem": um botão por personagem do pacote, com prévia, e o "Sorteio" para voltar ao escolhido pela semente.
+
+A escolha vale na hora, sem recarregar, e fica no navegador (`localStorage`, por nome de agente): ela vence o `assign`
+do `pack.json`, que continua sendo o padrão. Nada disso vai para o servidor nem para o World.
+
 ## pack.json
 
 ```json
@@ -22,6 +30,7 @@ Para desligar, apague o `pack.json` desta pasta e recompile.
   "characters": [
     {
       "id": "criatura",
+      "label": "Criatura",
       "file": "criatura.png",
       "frameW": 32,
       "frameH": 32,
@@ -42,6 +51,7 @@ Para desligar, apague o `pack.json` desta pasta e recompile.
 Personagem:
 
 - `id`: nome único do personagem.
+- `label`: nome mostrado na interface (opcional; sem ele, aparece o `id`).
 - `file`, `frameW`, `frameH`, `rows`, `x`, `y`: valem para todas as animações do personagem, e cada animação pode
   trocar qualquer um deles (por exemplo, outra folha para dormir).
 - `anchor`: ponto dos pés dentro do quadro, em px. Padrão: centro, na última linha do quadro.

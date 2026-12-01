@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { parseSkinPack, pickCharacter, resolveFrame, type SkinPack } from './skins';
+import { afterEach, describe, expect, it } from 'vitest';
+import { parseSkinPack, pickCharacter, resolveFrame, setSkinChoice, skinChoice, type SkinPack } from './skins';
 
 const grid = { file: 'a.png', frameW: 32, frameH: 32, rows: { down: 0, left: 1, up: 3 } };
 
@@ -23,6 +23,17 @@ describe('parseSkinPack', () => {
     expect(c.scale).toBe(1);
     expect(c.anims.walk).toMatchObject({ file: 'a.png', frames: 4, ms: 140, rows: { down: 0, left: 1, up: 3 } });
     expect(c.anims.stand).toMatchObject({ frames: 1, ms: 0 });
+  });
+
+  it('mostra o label do personagem e cai no id quando ele falta', () => {
+    const p = pack({
+      version: 1,
+      characters: [
+        { id: 'pokemon-4', label: 'Charmander', ...grid, anims: { walk: {} } },
+        { id: 'sem-label', ...grid, anims: { walk: {} } },
+      ],
+    });
+    expect(p.characters.map((c) => c.label)).toEqual(['Charmander', 'sem-label']);
   });
 
   it('descarta só o item inválido e explica o motivo', () => {
@@ -59,6 +70,24 @@ describe('pickCharacter', () => {
     expect(pickCharacter(p, { seed: 4, name: 'x' }).id).toBe('b');
     expect(pickCharacter(p, { seed: 4, name: 'y' }).id).toBe('b');
     expect(pickCharacter(p, { seed: -1, name: 'x' }).id).toBe(p.characters[0xffffffff % 3].id);
+  });
+
+  describe('escolha feita na interface', () => {
+    afterEach(() => setSkinChoice('revisor', null));
+
+    it('vence o assign do pack.json e o sorteio', () => {
+      setSkinChoice('revisor', 'a');
+      expect(skinChoice('revisor')).toBe('a');
+      expect(pickCharacter(p, { seed: 0, name: 'revisor' }).id).toBe('a');
+      expect(pickCharacter(p, { seed: 1, name: 'outro' }).id).toBe('b');
+    });
+
+    it('volta ao assign do pack.json quando a escolha é apagada', () => {
+      setSkinChoice('revisor', 'a');
+      setSkinChoice('revisor', null);
+      expect(skinChoice('revisor')).toBeNull();
+      expect(pickCharacter(p, { seed: 0, name: 'revisor' }).id).toBe('c');
+    });
   });
 });
 

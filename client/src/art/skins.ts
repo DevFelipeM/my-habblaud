@@ -24,6 +24,8 @@ export interface SkinAnim {
 
 export interface SkinCharacter {
   id: string;
+  /** Nome mostrado na interface (o "label" do pack.json; sem ele, o próprio id). */
+  label: string;
   /** Centro dos pés dentro do quadro (px, antes da escala). */
   anchor: [number, number];
   scale: number;
@@ -72,6 +74,8 @@ const FALLBACK: Readonly<Record<Pose, readonly Pose[]>> = {
 };
 const MOVING: ReadonlySet<Pose> = new Set<Pose>(['walk', 'run']);
 const DIRS: readonly SkinDir[] = ['down', 'up', 'left', 'right', 'all'];
+const LABEL_MAX = 40;
+const CHOICE_KEY = 'habblaud:skins:assign';
 
 // ------------------------------------------------------------------ validação
 
@@ -112,8 +116,9 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
         ? [c.anchor[0] as number, c.anchor[1] as number]
         : [first.frameW / 2, first.frameH - 1];
     const scale = posInt(c.scale) && c.scale <= 4 ? c.scale : 1;
+    const label = typeof c.label === 'string' && c.label.trim() ? c.label.trim().slice(0, LABEL_MAX) : c.id;
     ids.add(c.id);
-    characters.push({ id: c.id, anchor, scale, anims });
+    characters.push({ id: c.id, label, anchor, scale, anims });
   });
   if (!characters.length) return { pack: null, problems: [...problems, 'nenhum personagem válido'] };
 
@@ -167,8 +172,54 @@ function parseAnim(a: Record<string, unknown> | null, where: string, problems: s
 
 // ------------------------------------------------------------------ escolha
 
+/**
+ * Escolha feita na interface (o seletor do editor de personagem): nome do agente → id do personagem, guardada no
+ * localStorage. Vence o `assign` do pack.json, que é só o padrão de quem instala.
+ */
+let choices: Record<string, string> | null = null;
+
+function readChoices(): Record<string, string> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? '{}');
+    if (!isObj(raw)) return {};
+    const out: Record<string, string> = {};
+    for (const [agent, id] of Object.entries(raw)) if (typeof id === 'string' && id) out[agent] = id;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** O que o seletor escolheu para este agente (sem cair no padrão do pack.json). */
+export function skinChoice(agent: string): string | null {
+  return (choices ??= readChoices())[agent] ?? null;
+}
+
+/** Grava (ou apaga, com null) a escolha do agente e devolve se algo mudou. */
+export function setSkinChoice(agent: string, id: string | null): boolean {
+  const all = { ...(choices ??= readChoices()) };
+  if (id) all[agent] = id;
+  else delete all[agent];
+  choices = all;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (Object.keys(all).length) localStorage.setItem(CHOICE_KEY, JSON.stringify(all));
+      else localStorage.removeItem(CHOICE_KEY);
+    } catch {
+      // Sem localStorage (modo privado, cota cheia): a escolha vale só para esta aba.
+    }
+  }
+  return true;
+}
+
+/** Personagens do pacote carregado, para o seletor da interface. Vazio sem pacote. */
+export function packCharacters(): SkinCharacter[] {
+  return loaded ? loaded.pack.characters : [];
+}
+
 export function pickCharacter(pack: SkinPack, who: { seed: number; name: string }): SkinCharacter {
-  const id = pack.assign[who.name];
+  const id = skinChoice(who.name) ?? pack.assign[who.name];
   const named = id ? pack.characters.find((c) => c.id === id) : undefined;
   return named ?? pack.characters[(who.seed >>> 0) % pack.characters.length];
 }
@@ -227,8 +278,18 @@ export function skinFor(a: Appearance, pose: Pose, dir: Dir, defaultMs: number):
 
 export function skinSprite(a: Appearance, pose: Pose, dir: Dir, frame: number, defaultMs: number): Sprite | null {
   const s = skinFor(a, pose, dir, defaultMs);
-  if (!s || !loaded) return null;
-  const { ch, f } = s;
+  return s ? drawSkin(s.ch, s.f, frame) : null;
+}
+
+/** Prévia de um personagem do pacote pelo id, para o seletor da interface (ignora a escolha do agente). */
+export function skinPreview(id: string, pose: Pose, dir: Dir, frame = 0, defaultMs = 500): Sprite | null {
+  const ch = loaded?.pack.characters.find((c) => c.id === id);
+  const f = ch ? resolveFrame(loaded!.pack, ch, pose, dir, defaultMs) : null;
+  return ch && f ? drawSkin(ch, f, frame) : null;
+}
+
+function drawSkin(ch: SkinCharacter, f: ResolvedFrame, frame: number): Sprite | null {
+  if (!loaded) return null;
   const i = ((Math.floor(frame) % f.frames) + f.frames) % f.frames;
   const key = `${loaded.generation}|${ch.id}|${f.anim.file}|${f.anim.x}|${f.anim.y}|${f.row}|${i}|${f.mirror ? 1 : 0}`;
   let sprite = spriteCache.get(key);

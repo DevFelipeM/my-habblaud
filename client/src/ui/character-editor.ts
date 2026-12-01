@@ -1,10 +1,13 @@
 // Editor do personagem na gaveta do agente: nome, "Sortear" e as peças (pele, cabelo, roupa...) com prévia de corpo
-// inteiro (appearance-fields.ts, o mesmo do personagem do Habblaud World). "Salvar" grava o personagem do projeto (a
-// sala) no servidor; as regras puras (quando aparece, rótulos, o que vai em `parts`) estão em character-model.ts.
+// inteiro (appearance-fields.ts, o mesmo do personagem do Habblaud World). Com um pacote de sprites carregado
+// (art/skins.ts), aparece também a escolha do sprite do agente. "Salvar" grava o personagem do projeto (a sala) no
+// servidor; a escolha do sprite é local (localStorage) e vale na hora. As regras puras (quando aparece, rótulos, o que
+// vai em `parts`) estão em character-model.ts.
 import { NAME_MAX } from '../../../shared/appearance';
 import type { AgentInfo } from '../../../shared/types';
 import { appearanceFromSeed } from '../art';
 import type { Appearance } from '../art/api';
+import { packCharacters, setSkinChoice, skinChoice, skinPreview } from '../art/skins';
 import { AppearanceFields } from './appearance-fields';
 import { canEditCharacter, changedParts } from './character-model';
 import type { UiContext } from './context';
@@ -32,6 +35,8 @@ export class CharacterEditor {
   /** Aparência sorteada pela seed (sem peças): o que não mudar não vai em `parts`. */
   private base: Appearance | null = null;
   private readonly fields = new AppearanceFields();
+  private readonly skinBox: HTMLElement;
+  private readonly skinOptions: HTMLElement;
   private readonly nameInput: HTMLInputElement;
   private readonly error: HTMLElement;
   private readonly saveBtn: HTMLButtonElement;
@@ -48,6 +53,14 @@ export class CharacterEditor {
     this.saveBtn = h('button', { class: 'ui-btn ui-btn--primary', type: 'button', text: tr('Salvar'), on: { click: () => void this.save() } });
     const cancel = h('button', { class: 'ui-btn', type: 'button', text: tr('Cancelar'), on: { click: () => this.cancel() } });
     this.resetBtn = h('button', { class: 'ui-link-btn ui-char__reset', type: 'button', text: tr('Voltar ao sorteio'), on: { click: () => void this.reset() } });
+    this.skinOptions = h('div', { class: 'ui-char__skins', role: 'radiogroup', attrs: { 'aria-label': tr('Sprite do personagem') } });
+    this.skinBox = h(
+      'fieldset',
+      { class: 'ui-char__group ui-char__group--skins', hidden: true },
+      h('legend', { text: tr('Sprite do personagem') }),
+      this.skinOptions,
+      h('p', { class: 'ui-muted ui-small', text: tr('Troca na hora e vale só neste computador: os sprites vêm do pacote local (skins/).') }),
+    );
     this.el = h(
       'section',
       { class: 'ui-char', hidden: true, attrs: { 'aria-label': tr('Editar personagem') }, on: { keydown: (ev) => this.onKey(ev) } },
@@ -59,6 +72,7 @@ export class CharacterEditor {
       ),
       h('p', { class: 'ui-muted ui-small', text: tr('Vale para o projeto: a próxima sessão nesta sala chega com este personagem.') }),
       this.fields.groups,
+      this.skinBox,
       this.error,
       h('div', { class: 'ui-char__actions' }, this.saveBtn, cancel, this.resetBtn),
     );
@@ -86,6 +100,8 @@ export class CharacterEditor {
       if (!live || a.status === 'offline') this.ctx.announce(tr('O agente saiu do escritório.'));
     }
     if (this.editing && !this.confirmingReset) setHidden(this.resetBtn, !a.custom);
+    // O pacote de sprites carrega depois da primeira tela: a gaveta aberta ganha o seletor quando ele chega.
+    if (this.editing && !this.skinOptions.childElementCount && packCharacters().length) this.fillSkins();
   }
 
   private start(): void {
@@ -104,8 +120,58 @@ export class CharacterEditor {
     setHidden(this.el, false);
     setAttr(this.button, 'aria-expanded', 'true');
     this.fields.set({ ...this.base, ...a.parts });
+    this.fillSkins();
     this.nameInput.focus();
     this.nameInput.select();
+  }
+
+  /** Os sprites do pacote (art/skins.ts) para escolher; sem pacote carregado, a seção nem aparece. */
+  private fillSkins(): void {
+    const chars = packCharacters();
+    setHidden(this.skinBox, !chars.length);
+    if (!chars.length) return;
+    const agent = this.ctx.agent(this.agentId);
+    if (!agent) return;
+    const chosen = skinChoice(agent.name);
+    const options: { id: string | null; label: string }[] = [{ id: null, label: tr('Sorteio') }, ...chars];
+    this.skinOptions.replaceChildren(
+      ...options.map((opt) => {
+        const sprite = opt.id ? skinPreview(opt.id, 'stand', 'down') : null;
+        const thumb = h('span', { class: 'ui-char__skin-thumb' });
+        if (sprite) {
+          const canvas = document.createElement('canvas');
+          canvas.width = sprite.canvas.width;
+          canvas.height = sprite.canvas.height;
+          canvas.className = 'ui-char__skin-img';
+          canvas.getContext('2d')?.drawImage(sprite.canvas, 0, 0);
+          thumb.append(canvas);
+        } else {
+          thumb.append(h('span', { class: 'ui-char__skin-dice', text: '?' }));
+        }
+        const checked = opt.id === null ? chosen === null : chosen === opt.id;
+        return h(
+          'button',
+          {
+            class: 'ui-char__skin',
+            type: 'button',
+            title: opt.label,
+            role: 'radio',
+            attrs: { 'aria-checked': String(checked) },
+            on: { click: () => this.chooseSkin(opt.id, opt.label) },
+          },
+          thumb,
+          h('span', { class: 'ui-char__skin-label', text: opt.label }),
+        );
+      }),
+    );
+  }
+
+  private chooseSkin(id: string | null, label: string): void {
+    const agent = this.ctx.agent(this.agentId);
+    if (!agent) return;
+    setSkinChoice(agent.name, id);
+    this.fillSkins();
+    this.ctx.announce(id ? tr('Sprite trocado: {0}.', [label]) : tr('O sprite voltou ao sorteio.'));
   }
 
   /** Fecha o editor e descarta o rascunho (também quando a gaveta fecha ou sai do agente). */

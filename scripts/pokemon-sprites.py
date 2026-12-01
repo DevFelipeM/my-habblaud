@@ -19,9 +19,26 @@ from pathlib import Path
 from PIL import Image, ImageSequence
 
 BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated"
+API = "https://pokeapi.co/api/v2/pokemon"
 ROOT = Path(__file__).resolve().parent.parent
 SKINS = ROOT / "client" / "public" / "skins"
 CACHE = ROOT / "scripts" / "assets" / ".cache" / "pokemon"
+
+
+def species_name(pokemon_id: int) -> str:
+    """Nome da espécie para o `label` do pack.json ("Charmander"); sem rede, fica o id."""
+    dest = CACHE / f"{pokemon_id}.name"
+    if not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            out = subprocess.run(["curl", "-fsSL", "--max-time", "15", f"{API}/{pokemon_id}"],
+                                 check=True, capture_output=True, text=True).stdout
+            name = json.loads(out)["name"]
+            dest.write_text(name)
+        except (subprocess.CalledProcessError, KeyError, json.JSONDecodeError):
+            return str(pokemon_id)
+    name = dest.read_text().strip()
+    return name[:1].upper() + name[1:] if name else str(pokemon_id)
 
 
 def fetch(pokemon_id: int, back: bool) -> Path:
@@ -81,6 +98,7 @@ def build(pokemon_id: int, ms: int) -> dict:
     rows = {"down": 0, "left": 0, "up": 1}
     return {
         "id": name,
+        "label": species_name(pokemon_id),
         "file": f"{name}.png",
         "frameW": frame_w,
         "frameH": frame_h,
@@ -117,7 +135,7 @@ def main() -> int:
     characters = [build(pid, args.ms) for pid in args.ids]
     merge_pack(characters, args.only)
     for c in characters:
-        print(f"{c['id']}: {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")
+        print(f"{c['id']} ({c['label']}): {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")
 
     for pair in args.assign:
         agent, _, cid = pair.partition("=")
