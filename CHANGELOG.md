@@ -18,6 +18,11 @@ do meio (0.**3**.0).
   agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
   boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
   `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+- **Arte do PMD Collab no gerador de sprites.** `--source pmd` monta a folha a partir das quatro direções do
+  [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab), que cobre até a nona geração: as linhas da
+  folha são frente, esquerda, costas e direita, com 3 a 8 quadros por direção, tamanho de quadro próprio por
+  espécie (lido do `AnimData.xml`) e escala 1, que já dá o porte do boneco. Arte da comunidade sob CC BY-NC 4.0:
+  créditos em `client/public/skins/CREDITOS.md`.
 - **Escolha da arte de origem no script.** `--source` aceita `animated` (Black/White animado), `static` (o mesmo
   Black/White parado), `emerald` (GBA) e `diamond` (DS). As artes estáticas já vêm desenhadas menores e entram
   1:1, sem redução e sem deformação; o preço é o andar parado.

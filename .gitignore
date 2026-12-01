@@ -12,4 +12,5 @@ scripts/assets/.cache/
 # Pacote de sprites local (client/public/skins/README.md): as imagens são de quem instala
 client/public/skins/*
 !client/public/skins/README.md
+!client/public/skins/CREDITOS.md
 !client/public/skins/exemplo/
