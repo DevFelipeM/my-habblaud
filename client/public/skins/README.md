@@ -44,7 +44,11 @@ do `pack.json`, que continua sendo o padrão. Nada disso vai para o servidor nem
     }
   ],
   "assign": { "nome-do-agente": "criatura" },
-  "poses": { "type": "stand" }
+  "poses": { "type": "stand" },
+  "evolve": {
+    "criatura": { "coins": 125, "to": "criatura-2" },
+    "criatura-2": { "coins": 150, "to": ["criatura-3", "criatura-4"] }
+  }
 }
 ```
 
@@ -52,6 +56,7 @@ Personagem:
 
 - `id`: nome único do personagem.
 - `label`: nome mostrado na interface (opcional; sem ele, aparece o `id`).
+- `hidden`: `true` tira o personagem do seletor da interface. É o que as evoluções usam: quem escolhe é a base.
 - `file`, `frameW`, `frameH`, `rows`, `x`, `y`: valem para todas as animações do personagem, e cada animação pode
   trocar qualquer um deles (por exemplo, outra folha para dormir).
 - `anchor`: ponto dos pés dentro do quadro, em px. Padrão: centro, na última linha do quadro.
@@ -75,6 +80,14 @@ O Habblaud usa 20 poses: `stand`, `walk`, `run`, `sit`, `type`, `sleep`, `wait`,
 ordem: o nome dado em `poses`, a animação com o nome da pose e as alternativas (as sentadas caem em `sit` e depois
 `stand`, as outras em `stand`). Sem `stand`, o personagem fica parado no primeiro quadro do `walk`. Itens na mão,
 fantasias e crachá de subagente não aparecem nos sprites.
+
+Evolução:
+
+- `evolve` liga um personagem ao próximo degrau: `coins` é o saldo de moedinhas que faz evoluir e `to` é o destino (um
+  id, ou uma lista quando a espécie tem mais de uma evolução, como o Eevee e o Ralts).
+- O saldo vem da carteira da vida social, por agente: começa em 100, ganha 10 por tarefa concluída, 15 por entrega de
+  subagente e 5 por pedido atendido, e oscila nas apostas. A troca acontece na hora, no meio da sala.
+- Sem saldo conhecido (avatar de agente desconhecido, por exemplo), o personagem fica na base.
 
 `assign` escolhe o personagem pelo nome do agente. Quem não está lá recebe um personagem fixo, sorteado pela semente
 do agente.

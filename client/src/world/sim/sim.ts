@@ -419,7 +419,7 @@ export class Sim {
   /** Agente do próprio escritório leva a marca do pacote de sprites (art/skins.ts); na visita, nunca. */
   private agentAppearance(a: AgentInfo) {
     const base = this.art.appearanceFromSeed(a.seed, { look: a.look, sub: a.kind === 'sub', parts: a.parts });
-    return this.visit ? base : { ...base, pack: { seed: a.seed, name: a.name } };
+    return this.visit ? base : { ...base, pack: { seed: a.seed, name: a.name, coins: this.social.wallets.coins(a.id) } };
   }
 
   private spawn(a: AgentInfo, first: boolean, now: number): Character | null {
@@ -586,6 +586,7 @@ export class Sim {
     if (this.roomFx.active.size) this.roomFx.update(this, now);
     for (const ch of this.chars.values()) {
       if (ch.missingSince !== null && !ch.leaving && now - ch.missingSince >= MISSING_DEBOUNCE_MS) this.refreshMode(ch);
+      this.syncCoins(ch);
       this.runCharacter(ch, dt, now);
     }
     if (this.visitor) this.runVisitor(this.visitor, dt, now);
@@ -599,6 +600,17 @@ export class Sim {
       this.nextHousekeeping = now + 1000;
       this.housekeeping(now);
     }
+  }
+
+  /**
+   * Saldo da carteira no sprite do agente: quando cruza o limiar de uma evolução, o personagem vira a próxima forma
+   * no meio da sala (art/skins.ts resolve a cadeia a cada desenho).
+   */
+  private syncCoins(ch: Character): void {
+    const pack = ch.appearance?.pack;
+    if (!pack) return;
+    const coins = this.social.wallets.coins(ch.info.id);
+    if (pack.coins !== coins) pack.coins = coins;
   }
 
   /** Verificações de baixa frequência (pai saindo, salas sem dono, encolher prédio). */

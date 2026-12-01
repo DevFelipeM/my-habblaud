@@ -127,3 +127,39 @@ describe('resolveFrame', () => {
     expect(resolveFrame(p, ch, 'cheer', 'down', 260)?.anim).toBe(ch.anims.sleep);
   });
 });
+
+describe('evolução por moedinhas', () => {
+  const p = pack({
+    version: 1,
+    characters: [
+      { id: 'base', ...grid, anims: { walk: {} } },
+      { id: 'meio', hidden: true, ...grid, anims: { walk: {} } },
+      { id: 'final', hidden: true, ...grid, anims: { walk: {} } },
+      { id: 'outro', ...grid, anims: { walk: {} } },
+    ],
+    evolve: { base: { coins: 125, to: 'meio' }, meio: { coins: 150, to: ['final'] } },
+    assign: { ana: 'base' },
+  });
+
+  it('lê o mapa e o degrau com vários destinos', () => {
+    expect(p.evolve.base).toEqual({ coins: 125, to: 'meio' });
+    expect(p.evolve.meio).toEqual({ coins: 150, to: ['final'] });
+    expect(p.characters.filter((c) => c.hidden).map((c) => c.id)).toEqual(['meio', 'final']);
+  });
+
+  it('sobe um degrau por limiar e para quando a carteira não paga', () => {
+    expect(pickCharacter(p, { seed: 0, name: 'ana' }).id).toBe('base');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 124 }).id).toBe('base');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 125 }).id).toBe('meio');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 149 }).id).toBe('meio');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 150 }).id).toBe('final');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 9999 }).id).toBe('final');
+  });
+
+  it('sem saldo conhecido, todo mundo fica na base', () => {
+    expect(pickCharacter(p, { seed: 0, name: 'ana' }).id).toBe('base');
+    expect(pickCharacter(p, { seed: 0, name: 'ana', coins: 500 }).id).toBe('final');
+    // Sem assign e sem saldo, é o sorteio pela semente (3 de 4 cai no 'outro'), e não há evolução.
+    expect(pickCharacter(p, { seed: 3, name: 'quem-nao-tem' }).id).toBe('outro');
+  });
+});

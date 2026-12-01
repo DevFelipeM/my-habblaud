@@ -18,6 +18,13 @@ do meio (0.**3**.0).
   agente, escolhido pelo nome ou pela semente. Visitantes, a cidade e os escritórios visitados continuam com o
   boneco de sempre, e nada muda no que vai para o Habblaud World. Formato e exemplo em
   `client/public/skins/README.md` e `client/public/skins/exemplo/`.
+- **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
+  Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
+  pingue-pongue.
+- **Evolução por moedinhas.** Com um mapa `evolve` no `pack.json`, o personagem do agente sobe de forma quando a
+  carteira da vida social passa do limiar do degrau (125 e 150 por padrão) e a troca vale na hora, no meio da
+  sala, também no avatar da lista e da gaveta. Espécie com mais de uma evolução (Eevee, Ralts) escolhe pela
+  semente do agente.
 - **Arte do PMD Collab no gerador de sprites.** `--source pmd` monta a folha a partir das quatro direções do
   [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab), que cobre até a nona geração: as linhas da
   folha são frente, esquerda, costas e direita, com 3 a 8 quadros por direção, tamanho de quadro próprio por

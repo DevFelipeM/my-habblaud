@@ -3,12 +3,12 @@
 import { partsKey } from '../../../shared/appearance';
 import type { AgentInfo } from '../../../shared/types';
 import { avatarCanvas } from '../art';
-import { skinAvatar, skinCharacterFor } from '../art/skins';
+import { skinAvatar, skinCharacterFor, skinCoinsOf } from '../art/skins';
 import { h } from './dom';
 
 const cache = new Map<string, { url: string; w: number; h: number }>();
 
-type AvatarSource = Pick<AgentInfo, 'seed' | 'look' | 'kind' | 'parts'> & { name?: string };
+type AvatarSource = Pick<AgentInfo, 'seed' | 'look' | 'kind' | 'parts'> & { name?: string; id?: string };
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg';
 
@@ -20,14 +20,19 @@ const SCALE: Record<AvatarSize, number> = { xs: 1, sm: 2, md: 2, lg: 4 };
 
 /** Assinatura do que muda o desenho: a aparência do boneco e o personagem do pacote, se houver. */
 function signature(agent: AvatarSource): string {
-  return `${agent.seed}|${agent.look}|${agent.kind}|${partsKey(agent.parts)}|${agent.name ?? ''}|${skinCharacterFor(agent)?.id ?? '-'}`;
+  return `${agent.seed}|${agent.look}|${agent.kind}|${partsKey(agent.parts)}|${agent.name ?? ''}|${skinCharacterFor(withCoins(agent))?.id ?? '-'}`;
+}
+
+/** O saldo vem da carteira do agente (world/social) e decide a evolução, como na cena. */
+function withCoins(agent: AvatarSource): AvatarSource & { coins?: number } {
+  return { ...agent, coins: skinCoinsOf(agent) };
 }
 
 function avatarData(agent: AvatarSource, size: AvatarSize): { url: string; w: number; h: number } {
   const key = `${signature(agent)}|${size}`;
   let entry = cache.get(key);
   if (!entry) {
-    const sprite = skinAvatar(agent, BOX[size]);
+    const sprite = skinAvatar(withCoins(agent), BOX[size]);
     const c = sprite ?? avatarCanvas(agent.seed, { look: agent.look, sub: agent.kind === 'sub', scale: SCALE[size], parts: agent.parts });
     entry = { url: c.toDataURL('image/png'), w: c.width, h: c.height };
     cache.set(key, entry);

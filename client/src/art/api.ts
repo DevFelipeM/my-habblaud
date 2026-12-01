@@ -94,7 +94,8 @@ export interface Appearance {
   /** (Opcional, aditivo) Parte de baixo da roupa. Ausente = calça. */
   bottomStyle?: 'pants' | 'shorts' | 'skirt';
   /** (Opcional, aditivo) Agente do próprio escritório: com pacote de sprites carregado (art/skins.ts), vira sprite do pacote. */
-  pack?: { seed: number; name: string };
+  /** Marca de quem é do próprio escritório e usa o pacote de sprites; `coins` decide as evoluções. */
+  pack?: { seed: number; name: string; coins?: number };
 }
 
 export interface Rect {

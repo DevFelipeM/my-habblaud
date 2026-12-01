@@ -26,10 +26,19 @@ export interface SkinCharacter {
   id: string;
   /** Nome mostrado na interface (o "label" do pack.json; sem ele, o próprio id). */
   label: string;
+  /** Fora do seletor: é uma evolução (quem escolhe é a base, que evolui pelas moedinhas). */
+  hidden: boolean;
   /** Centro dos pés dentro do quadro (px, antes da escala). */
   anchor: [number, number];
   scale: number;
   anims: Record<string, SkinAnim>;
+}
+
+/** Evolução: um degrau da cadeia, pago com moedinhas da carteira do agente. */
+export interface SkinEvolve {
+  coins: number;
+  /** Um destino, ou vários (Eevee, Ralts): a semente do agente escolhe qual. */
+  to: string | string[];
 }
 
 export interface SkinPack {
@@ -38,6 +47,8 @@ export interface SkinPack {
   assign: Record<string, string>;
   /** Pose → nome da animação, antes da tentativa pelo próprio nome da pose e das alternativas. */
   poses: Partial<Record<Pose, string>>;
+  /** Personagem → degrau de evolução, por moedinhas da carteira do agente. */
+  evolve: Record<string, SkinEvolve>;
 }
 
 export interface ResolvedFrame {
@@ -121,7 +132,7 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
     const scale = parseScale(c.scale);
     const label = typeof c.label === 'string' && c.label.trim() ? c.label.trim().slice(0, LABEL_MAX) : c.id;
     ids.add(c.id);
-    characters.push({ id: c.id, label, anchor, scale, anims });
+    characters.push({ id: c.id, label, hidden: c.hidden === true, anchor, scale, anims });
   });
   if (!characters.length) return { pack: null, problems: [...problems, 'nenhum personagem válido'] };
 
@@ -139,7 +150,23 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
       else problems.push(`poses.${pose}: pose desconhecida ou valor inválido`);
     }
   }
-  return { pack: { characters, assign, poses }, problems };
+  const evolve: Record<string, SkinEvolve> = {};
+  if (isObj(raw.evolve)) {
+    for (const [from, v] of Object.entries(raw.evolve)) {
+      if (!ids.has(from) || !isObj(v)) {
+        problems.push(`evolve.${from}: personagem desconhecido ou valor inválido`);
+        continue;
+      }
+      const coins = typeof v.coins === 'number' && v.coins > 0 ? Math.round(v.coins) : null;
+      const lista = (Array.isArray(v.to) ? v.to : [v.to]).filter((t): t is string => typeof t === 'string' && ids.has(t));
+      if (!coins || !lista.length) {
+        problems.push(`evolve.${from}: precisa de "coins" acima de zero e de "to" apontando para personagens do pacote`);
+        continue;
+      }
+      evolve[from] = { coins, to: Array.isArray(v.to) ? lista : lista[0] };
+    }
+  }
+  return { pack: { characters, assign, poses, evolve }, problems };
 }
 
 function parseAnim(a: Record<string, unknown> | null, where: string, problems: string[]): SkinAnim | null {
@@ -216,21 +243,21 @@ export function setSkinChoice(agent: string, id: string | null): boolean {
   return true;
 }
 
-/** Personagens do pacote carregado, para o seletor da interface. Vazio sem pacote. */
+/** Personagens do pacote para o seletor da interface (só as bases: as evoluções ficam de fora). Sem pacote, vazio. */
 export function packCharacters(): SkinCharacter[] {
-  return loaded ? loaded.pack.characters : [];
+  return loaded ? loaded.pack.characters.filter((c) => !c.hidden) : [];
 }
 
 /** Personagem do pacote que cabe a este agente (nome + semente); null sem pacote. */
-export function skinCharacterFor(who: { seed: number; name?: string }): SkinCharacter | null {
-  return loaded ? pickCharacter(loaded.pack, { seed: who.seed, name: who.name ?? '' }) : null;
+export function skinCharacterFor(who: { seed: number; name?: string; coins?: number }): SkinCharacter | null {
+  return loaded ? pickCharacter(loaded.pack, { seed: who.seed, name: who.name ?? '', coins: who.coins }) : null;
 }
 
 /**
  * Avatar do agente no pacote: o sprite inteiro num quadrado de `size` px, alinhado pelos pés. Amplia em escala
  * inteira (pixels nítidos) e só reduz quando o sprite não cabe.
  */
-export function skinAvatar(who: { seed: number; name?: string }, size: number): HTMLCanvasElement | null {
+export function skinAvatar(who: { seed: number; name?: string; coins?: number }, size: number): HTMLCanvasElement | null {
   const ch = skinCharacterFor(who);
   const sprite = ch ? skinPreview(ch.id, 'stand', 'down') : null;
   if (!sprite) return null;
@@ -249,10 +276,44 @@ export function skinAvatar(who: { seed: number; name?: string }, size: number): 
   return out;
 }
 
-export function pickCharacter(pack: SkinPack, who: { seed: number; name: string }): SkinCharacter {
+export function pickCharacter(pack: SkinPack, who: { seed: number; name: string; coins?: number }): SkinCharacter {
   const id = skinChoice(who.name) ?? pack.assign[who.name];
   const named = id ? pack.characters.find((c) => c.id === id) : undefined;
-  return named ?? pack.characters[(who.seed >>> 0) % pack.characters.length];
+  return evolveFrom(pack, named ?? pack.characters[(who.seed >>> 0) % pack.characters.length], who);
+}
+
+/** Quantos degraus de evolução seguir no máximo (proteção contra ciclo no pack.json). */
+const MAX_EVOLUCOES = 4;
+
+/**
+ * Sobe a cadeia enquanto a carteira pagar. `coins` ausente (avatar de quem não tem carteira, por exemplo) fica na
+ * base: evoluir é coisa de agente com saldo conhecido.
+ */
+export function evolveFrom(pack: SkinPack, start: SkinCharacter, who: { seed: number; coins?: number }): SkinCharacter {
+  let atual = start;
+  for (let passo = 0; passo < MAX_EVOLUCOES; passo++) {
+    const regra = pack.evolve[atual.id];
+    if (!regra || who.coins === undefined || who.coins < regra.coins) break;
+    const alvo = Array.isArray(regra.to) ? regra.to[(who.seed >>> 0) % regra.to.length] : regra.to;
+    const proximo = pack.characters.find((c) => c.id === alvo);
+    if (!proximo || proximo.id === atual.id) break;
+    atual = proximo;
+  }
+  return atual;
+}
+
+/**
+ * De onde vem o saldo de cada agente para a evolução. O mundo (`world/index.ts`) aponta para as carteiras da vida
+ * social; sem isso, ninguém evolui e tudo fica na base.
+ */
+let coinsSource: ((agent: { id: string }) => number | undefined) | null = null;
+
+export function setSkinCoinsSource(fn: ((agent: { id: string }) => number | undefined) | null): void {
+  coinsSource = fn;
+}
+
+export function skinCoinsOf(agent: { id?: string }): number | undefined {
+  return agent.id && coinsSource ? coinsSource(agent as { id: string }) : undefined;
 }
 
 function rowFor(anim: SkinAnim, dir: Dir): { row: number; mirror: boolean } | null {

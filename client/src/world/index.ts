@@ -57,6 +57,8 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
   const camera = new Camera();
   // Simulação e desenho são recriados quando o timelapse entra, pula ou sai (rebuild).
   let sim = new Sim(art, () => options, undefined, { visit: visitMode });
+  // Evolução dos sprites pelas moedinhas da vida social (art/skins.ts): o saldo vem da carteira do agente.
+  if (!visitMode) artModule.setSkinCoinsSource((agent) => sim.social.wallets.coins(agent.id));
   let renderer = new Renderer(canvas, art, sim, camera);
   let overlay = new Overlay(renderer.ctx, sim, renderer, camera);
   let assets: WorldAssets | null = null;
