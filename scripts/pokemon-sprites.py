@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Baixa sprites animados de Pokémon (PokeAPI/sprites) e monta as folhas do pacote local de skins.
+
+Uso:
+    python3 scripts/pokemon-sprites.py 4
+    python3 scripts/pokemon-sprites.py 4 7 25 --ms 200
+
+Para cada número da Pokédex gera client/public/skins/pokemon-<id>.png com duas linhas (0 = de frente, 1 = de costas)
+e os quadros do ciclo de caminhada lado a lado, e registra o personagem em client/public/skins/pack.json.
+
+As imagens são da Nintendo/Game Freak: uso local, fora do git (client/public/skins/ está no .gitignore).
+"""
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageSequence
+
+BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated"
+ROOT = Path(__file__).resolve().parent.parent
+SKINS = ROOT / "client" / "public" / "skins"
+CACHE = ROOT / "scripts" / "assets" / ".cache" / "pokemon"
+
+
+def fetch(pokemon_id: int, back: bool) -> Path:
+    url = f"{BASE}/{'back/' if back else ''}{pokemon_id}.gif"
+    dest = CACHE / f"{pokemon_id}{'-back' if back else ''}.gif"
+    if not dest.exists() or dest.stat().st_size == 0:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["curl", "-fsSL", "--max-time", "30", "-o", str(dest), url], check=True)
+    return dest
+
+
+def frames_of(path: Path) -> list[Image.Image]:
+    im = Image.open(path)
+    return [f.convert("RGBA") for f in ImageSequence.Iterator(im)]
+
+
+def body_diff(a: Image.Image, b: Image.Image) -> int:
+    """Diferença fora da cauda, para escolher dois quadros em que o corpo realmente muda de posição."""
+    w, h = a.size
+    cut = int(w * 0.6)
+    pa = a.crop((0, 0, cut, h)).tobytes()
+    pb = b.crop((0, 0, cut, h)).tobytes()
+    return sum(1 for x, y in zip(pa, pb) if x != y)
+
+
+def pick_walk(frames: list[Image.Image], count: int = 2) -> list[Image.Image]:
+    base = frames[0]
+    ranked = sorted(range(1, len(frames)), key=lambda i: body_diff(base, frames[i]), reverse=True)
+    chosen = [0]
+    for i in ranked:
+        if len(chosen) == count:
+            break
+        if body_diff(frames[chosen[-1]], frames[i]) > 0:
+            chosen.append(i)
+    while len(chosen) < count:
+        chosen.append(chosen[-1])
+    return [frames[i] for i in chosen]
+
+
+def build(pokemon_id: int, ms: int) -> dict:
+    front = pick_walk(frames_of(fetch(pokemon_id, back=False)))
+    back = pick_walk(frames_of(fetch(pokemon_id, back=True)))
+
+    frame_w = max(im.width for im in front + back)
+    frame_h = max(im.height for im in front + back)
+    cols = len(front)
+    sheet = Image.new("RGBA", (frame_w * cols, frame_h * 2), (0, 0, 0, 0))
+    for col, im in enumerate(front):
+        sheet.alpha_composite(im, (col * frame_w + (frame_w - im.width) // 2, frame_h - im.height))
+    for col, im in enumerate(back):
+        sheet.alpha_composite(im, (col * frame_w + (frame_w - im.width) // 2, 2 * frame_h - im.height))
+
+    name = f"pokemon-{pokemon_id}"
+    SKINS.mkdir(parents=True, exist_ok=True)
+    sheet.save(SKINS / f"{name}.png")
+
+    rows = {"down": 0, "left": 0, "up": 1}
+    return {
+        "id": name,
+        "file": f"{name}.png",
+        "frameW": frame_w,
+        "frameH": frame_h,
+        "anchor": [frame_w // 2, frame_h - 1],
+        "scale": 1,
+        "anims": {
+            "walk": {"frames": cols, "ms": ms, "rows": rows},
+            "stand": {"frames": 1, "ms": 600, "rows": rows},
+        },
+    }
+
+
+def merge_pack(characters: list[dict], only: bool) -> None:
+    pack_path = SKINS / "pack.json"
+    pack = {"version": 1, "characters": [], "assign": {}, "poses": {}}
+    if pack_path.exists():
+        pack = json.loads(pack_path.read_text())
+    ids = {c["id"] for c in characters}
+    keep = [] if only else [c for c in pack["characters"] if c["id"] not in ids]
+    pack["characters"] = keep + characters
+    pack_path.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ids", nargs="+", type=int, help="números da Pokédex (ex.: 4 para Charmander)")
+    ap.add_argument("--ms", type=int, default=200, help="duração de cada quadro da caminhada")
+    ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
+                    help="liga o personagem a um agente do escritório (repetível)")
+    ap.add_argument("--only", action="store_true",
+                    help="descarta os outros personagens do pacote (todo agente do escritório vira Pokémon)")
+    args = ap.parse_args()
+
+    characters = [build(pid, args.ms) for pid in args.ids]
+    merge_pack(characters, args.only)
+    for c in characters:
+        print(f"{c['id']}: {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")
+
+    for pair in args.assign:
+        agent, _, cid = pair.partition("=")
+        pack_path = SKINS / "pack.json"
+        pack = json.loads(pack_path.read_text())
+        pack["assign"][agent] = cid
+        pack_path.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n")
+        print(f"assign: {agent} -> {cid}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
