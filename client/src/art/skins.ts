@@ -218,6 +218,34 @@ export function packCharacters(): SkinCharacter[] {
   return loaded ? loaded.pack.characters : [];
 }
 
+/** Personagem do pacote que cabe a este agente (nome + semente); null sem pacote. */
+export function skinCharacterFor(who: { seed: number; name?: string }): SkinCharacter | null {
+  return loaded ? pickCharacter(loaded.pack, { seed: who.seed, name: who.name ?? '' }) : null;
+}
+
+/**
+ * Avatar do agente no pacote: o sprite inteiro num quadrado de `size` px, alinhado pelos pés. Amplia em escala
+ * inteira (pixels nítidos) e só reduz quando o sprite não cabe.
+ */
+export function skinAvatar(who: { seed: number; name?: string }, size: number): HTMLCanvasElement | null {
+  const ch = skinCharacterFor(who);
+  const sprite = ch ? skinPreview(ch.id, 'stand', 'down') : null;
+  if (!sprite) return null;
+  const { canvas } = sprite;
+  const maior = Math.max(canvas.width, canvas.height);
+  const k = maior > size ? size / maior : Math.max(1, Math.floor(size / maior));
+  const out = document.createElement('canvas');
+  out.width = size;
+  out.height = size;
+  const ctx = out.getContext('2d');
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = false;
+  const w = Math.max(1, Math.round(canvas.width * k));
+  const h = Math.max(1, Math.round(canvas.height * k));
+  ctx.drawImage(canvas, Math.round((size - w) / 2), size - h, w, h);
+  return out;
+}
+
 export function pickCharacter(pack: SkinPack, who: { seed: number; name: string }): SkinCharacter {
   const id = skinChoice(who.name) ?? pack.assign[who.name];
   const named = id ? pack.characters.find((c) => c.id === id) : undefined;

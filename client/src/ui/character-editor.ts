@@ -187,6 +187,7 @@ export class CharacterEditor {
     setSkinChoice(agent.name, id);
     this.fillSkins();
     this.paintPreview();
+    this.ctx.invalidate();
     this.ctx.announce(id ? tr('Sprite trocado: {0}.', [label]) : tr('O sprite voltou ao sorteio.'));
   }
 

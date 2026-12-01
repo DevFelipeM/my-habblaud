@@ -41,18 +41,48 @@ def species_name(pokemon_id: int) -> str:
     return name[:1].upper() + name[1:] if name else str(pokemon_id)
 
 
-def fetch(pokemon_id: int, back: bool) -> Path:
-    url = f"{BASE}/{'back/' if back else ''}{pokemon_id}.gif"
-    dest = CACHE / f"{pokemon_id}{'-back' if back else ''}.gif"
-    if not dest.exists() or dest.stat().st_size == 0:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["curl", "-fsSL", "--max-time", "30", "-o", str(dest), url], check=True)
-    return dest
+STATIC = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
 
 
-def frames_of(path: Path) -> list[Image.Image]:
-    im = Image.open(path)
-    return [f.convert("RGBA") for f in ImageSequence.Iterator(im)]
+def download(url: str, dest: Path) -> bool:
+    if dest.exists() and dest.stat().st_size:
+        return True
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["curl", "-fsSL", "--max-time", "30", "-o", str(dest), url], capture_output=True)
+    if r.returncode != 0:
+        dest.unlink(missing_ok=True)
+        return False
+    return True
+
+
+def frames_of(pokemon_id: int, back: bool) -> tuple[list[Image.Image], bool]:
+    """Quadros de frente (ou de costas) e se eles são animados.
+
+    O animado do Black/White só existe até o 649: do 650 em diante (Froakie, por exemplo) cai no sprite estático, que é
+    um quadro só, recortado nas bordas transparentes para os pés ficarem no lugar certo.
+    """
+    suffix = "-back" if back else ""
+    gif = CACHE / f"{pokemon_id}{suffix}.gif"
+    if download(f"{BASE}/{'back/' if back else ''}{pokemon_id}.gif", gif):
+        im = Image.open(gif)
+        return trim([f.convert("RGBA") for f in ImageSequence.Iterator(im)]), True
+    png = CACHE / f"{pokemon_id}{suffix}.png"
+    download(f"{STATIC}/{'back/' if back else ''}{pokemon_id}.png", png)
+    im = Image.open(png).convert("RGBA")
+    return trim([im]), False
+
+
+def trim(frames: list[Image.Image]) -> list[Image.Image]:
+    """Corta as bordas transparentes comuns a todos os quadros (sem perder o movimento entre eles).
+
+    Alguns sprites animados vêm num quadro maior que o bicho (o Froakie vem em 96x96): sem o corte, ele apareceria
+    pequeno e flutuando no meio da folha.
+    """
+    union = frames[0]
+    for f in frames[1:]:
+        union = Image.alpha_composite(union, f)
+    bbox = union.getbbox()
+    return [f.crop(bbox) for f in frames] if bbox else frames
 
 
 def body_diff(a: Image.Image, b: Image.Image) -> int:
@@ -79,8 +109,11 @@ def pick_walk(frames: list[Image.Image], count: int = 2) -> list[Image.Image]:
 
 
 def build(pokemon_id: int, ms: int) -> dict:
-    front = pick_walk(frames_of(fetch(pokemon_id, back=False)))
-    back = pick_walk(frames_of(fetch(pokemon_id, back=True)))
+    front_raw, front_anim = frames_of(pokemon_id, back=False)
+    back_raw, back_anim = frames_of(pokemon_id, back=True)
+    # Sprite estático (sem animação no jogo) vira um quadro só: melhor um andar parado do que dois iguais se mexendo.
+    front = pick_walk(front_raw) if front_anim else front_raw
+    back = pick_walk(back_raw) if back_anim else back_raw
 
     frame_w = max(im.width for im in front + back)
     frame_h = max(im.height for im in front + back)
