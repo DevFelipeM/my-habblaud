@@ -37,7 +37,8 @@ SPRITE_SETS = {
 PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite"
 PMD_FORMS = "https://raw.githubusercontent.com/PMDCollab/SpriteViewer/master/resources/pokemons.json"
 # Overworlds do pokeemerald-expansion (base de ROM hack, arte da comunidade): folha de 192x32 com seis quadros de
-# 32x32 — dois de frente, dois de costas e dois de lado. Tem pasta de Mega para cada espécie que tem Mega.
+# 32x32, na ordem do próprio dev_scripts/followers/extract_sprites.py do repositório: frente, frente 2, costas,
+# costas 2, ESQUERDA, esquerda 2 (a direita é a esquerda espelhada no jogo). Tem pasta de Mega para cada espécie.
 GBA = "https://raw.githubusercontent.com/rh-hideout/pokeemerald-expansion/master/graphics/pokemon"
 # Formas que o SpriteViewer não nomeia na configuração mas são Mega, conferidas na arte.
 # Ficou vazio: a pasta 0002 do Blaziken é só uma variação de cor do mesmo desenho (mesma silhueta, paleta trocada),
@@ -259,7 +260,7 @@ def build_gba(pokemon_id: int, forma: str, ms: int | None, scale: float, filter_
     if colunas < 6:
         raise LookupError(f"folha GBA inesperada para {slug}/{forma}: {folha.size}")
     celulas = [folha.crop((i * lado, 0, (i + 1) * lado, lado)) for i in range(6)]
-    linhas = {"down": celulas[0:2], "up": celulas[2:4], "right": celulas[4:6]}
+    linhas = {"down": celulas[0:2], "up": celulas[2:4], "left": celulas[4:6]}
     uniao = celulas[0]
     for cel in celulas[1:]:
         uniao = Image.alpha_composite(uniao, cel)
@@ -274,7 +275,7 @@ def build_gba(pokemon_id: int, forma: str, ms: int | None, scale: float, filter_
         w = max(im.width for v in linhas.values() for im in v)
         h = max(im.height for v in linhas.values() for im in v)
     quadros = max(len(v) for v in linhas.values())
-    chave_linha = {"down": 0, "up": 1, "right": 2}
+    chave_linha = {"down": 0, "up": 1, "left": 2}
     sheet = Image.new("RGBA", (w * quadros, h * 3), (0, 0, 0, 0))
     for nome, v in linhas.items():
         for col, im in enumerate(v):
@@ -291,8 +292,9 @@ def build_gba(pokemon_id: int, forma: str, ms: int | None, scale: float, filter_
         "anchor": [w // 2, h - 1],
         "scale": 1,
         "anims": {
-            "walk": {"frames": quadros, "ms": ms or 180, "rows": {"down": 0, "up": 1, "right": 2}},
-            "stand": {"frames": 1, "ms": 600, "rows": {"down": 0, "up": 1, "right": 2}},
+            # Sem "right": o Habblaud espelha a esquerda para andar à direita.
+            "walk": {"frames": quadros, "ms": ms or 180, "rows": {"down": 0, "up": 1, "left": 2}},
+            "stand": {"frames": 1, "ms": 600, "rows": {"down": 0, "up": 1, "left": 2}},
         },
     }
 

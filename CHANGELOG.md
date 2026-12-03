@@ -27,6 +27,10 @@ do meio (0.**3**.0).
 - **Sorteio só entre as bases.** O agente que não tinha personagem escolhido podia sortear uma evolução, uma Mega ou
   até um Pokémon da rua como forma inicial (o sorteio caía sobre a lista inteira do pacote, não só sobre as bases).
   Com isso um agente podia nascer já numa forma final e nunca mais evoluir. Agora o sorteio usa só as bases.
+- **Direção das Megas corrigida.** A folha do pokeemerald-expansion traz os quadros na ordem frente, costas e
+  **esquerda** (conferido no `dev_scripts/followers/extract_sprites.py` do próprio repositório), e eu tinha lido a
+  última dupla como direita: Mega Blaziken e Mega Salamence andavam de lado, virados para o lado errado. Agora a
+  folha declara `down`, `up` e `left`, e o Habblaud espelha para andar à direita.
 - **Mega veio de outra fonte.** As Megas passaram a sair do [pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion),
   que tem overworld de Mega para cada espécie: folha de 192x32 com seis quadros de 32x32 (dois de frente, dois de
   costas, dois de lado), que vira as três linhas do pacote com a esquerda espelhada. O tamanho bate com o do PMD
