@@ -36,6 +36,9 @@ SPRITE_SETS = {
 # PMD Collab (arte da comunidade, CC BY-NC 4.0): folha com 8 linhas de direção por animação, quadro próprio por espécie.
 PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite"
 PMD_FORMS = "https://raw.githubusercontent.com/PMDCollab/SpriteViewer/master/resources/pokemons.json"
+# Overworlds do pokeemerald-expansion (base de ROM hack, arte da comunidade): folha de 192x32 com seis quadros de
+# 32x32 — dois de frente, dois de costas e dois de lado. Tem pasta de Mega para cada espécie que tem Mega.
+GBA = "https://raw.githubusercontent.com/rh-hideout/pokeemerald-expansion/master/graphics/pokemon"
 # Formas que o SpriteViewer não nomeia na configuração mas são Mega, conferidas na arte.
 # Ficou vazio: a pasta 0002 do Blaziken é só uma variação de cor do mesmo desenho (mesma silhueta, paleta trocada),
 # não uma Mega. Só entra aqui o que muda de verdade o desenho, como Mega Charizard X e Mega Gallade.
@@ -227,6 +230,71 @@ def pmd_anim(pokemon_id: int, anim: str = "Walk", form: str = "0000") -> tuple[l
     duracoes = [int(d) for d in re.findall(r"<Duration>(\d+)</Duration>", m.group(3))]
     passo = round(sum(duracoes) / len(duracoes) * PMD_TICK_MS) if duracoes else 150
     return fw, fh, passo, dex
+
+
+def build_gba(pokemon_id: int, forma: str, ms: int | None, scale: float, filter_name: str) -> dict:
+    """Monta a folha a partir da arte do pokeemerald-expansion (32x32, seis quadros numa linha).
+
+    A ordem é: dois quadros de frente, dois de costas e dois de lado (para a direita). A esquerda sai espelhada no
+    próprio Habblaud, então a folha do pacote fica com três linhas (frente, costas, direita).
+    """
+    import io
+    import urllib.request
+
+    slug = species_name(pokemon_id).lower().replace(" ", "")
+    url = f"{GBA}/{slug}/{forma}/overworld.png"
+    destino = CACHE / f"gba-{slug}-{forma}.png"
+    if not download(url, destino):
+        raise LookupError(f"sem overworld GBA para {slug}/{forma}")
+    folha = Image.open(io.BytesIO(destino.read_bytes())).convert("RGBA")
+    # O PNG vem com cor de fundo sólida: vira transparente.
+    chave = folha.getpixel((0, 0))
+    pixels = folha.load()
+    for y in range(folha.height):
+        for x in range(folha.width):
+            if pixels[x, y] == chave:
+                pixels[x, y] = (0, 0, 0, 0)
+    lado = 32
+    colunas = folha.width // lado
+    if colunas < 6:
+        raise LookupError(f"folha GBA inesperada para {slug}/{forma}: {folha.size}")
+    celulas = [folha.crop((i * lado, 0, (i + 1) * lado, lado)) for i in range(6)]
+    linhas = {"down": celulas[0:2], "up": celulas[2:4], "right": celulas[4:6]}
+    uniao = celulas[0]
+    for cel in celulas[1:]:
+        uniao = Image.alpha_composite(uniao, cel)
+    caixa = uniao.getbbox()
+    if not caixa:
+        raise LookupError(f"folha GBA vazia para {slug}/{forma}")
+    w, h = caixa[2] - caixa[0], caixa[3] - caixa[1]
+    linhas = {k: [c.crop(caixa) for c in v] for k, v in linhas.items()}
+    if scale != 1:
+        paleta = {c[:3] for v in linhas.values() for im in v for c in im.getdata() if c[3] > 128}
+        linhas = {k: shrink(v, paleta, scale, filter_name) for k, v in linhas.items()}
+        w = max(im.width for v in linhas.values() for im in v)
+        h = max(im.height for v in linhas.values() for im in v)
+    quadros = max(len(v) for v in linhas.values())
+    chave_linha = {"down": 0, "up": 1, "right": 2}
+    sheet = Image.new("RGBA", (w * quadros, h * 3), (0, 0, 0, 0))
+    for nome, v in linhas.items():
+        for col, im in enumerate(v):
+            sheet.alpha_composite(im, (col * w, chave_linha[nome] * h))
+    name = f"pokemon-{pokemon_id}-{forma}"
+    SKINS.mkdir(parents=True, exist_ok=True)
+    sheet.save(SKINS / f"{name}.png")
+    return {
+        "id": name,
+        "label": pmd_label(pokemon_id, "0000"),
+        "file": f"{name}.png",
+        "frameW": w,
+        "frameH": h,
+        "anchor": [w // 2, h - 1],
+        "scale": 1,
+        "anims": {
+            "walk": {"frames": quadros, "ms": ms or 180, "rows": {"down": 0, "up": 1, "right": 2}},
+            "stand": {"frames": 1, "ms": 600, "rows": {"down": 0, "up": 1, "right": 2}},
+        },
+    }
 
 
 def pmd_label(pokemon_id: int, form: str) -> str:
@@ -497,25 +565,37 @@ def main() -> int:
         for personagem in finais:
             pid, forma = parse_spec(str(personagem["id"]).replace("pokemon-", "").replace("-", "."))
             megas: list[str] = []
-            candidatos = [(c, n) for c, n in form_names(pid).items() if n.lower().startswith("mega")]
-            if pid in MEGA_FORMS:
-                candidatos.append((MEGA_FORMS[pid], "Mega"))
-            for code, nome in candidatos:
-                if any(c["id"] == (f"pokemon-{pid}" if code == "0000" else f"pokemon-{pid}-{int(code)}") for c in characters):
-                    continue
+            # A arte do pokeemerald-expansion tem pasta de Mega para cada espécie que tem Mega, e o tamanho bate com o
+            # do PMD Collab. É a fonte principal; o PMD só entra se o GBA não tiver aquela Mega.
+            for pasta, nome in (("mega", "Mega"), ("mega_x", "Mega_X"), ("mega_y", "Mega_Y")):
                 try:
-                    sprite = build_pmd(pid, args.ms, args.scale, args.filter, code)
-                except (SystemExit, subprocess.CalledProcessError, FileNotFoundError):
-                    print(f"aviso: {nome} do {pid} sem sprite de overworld", file=sys.stderr)
+                    sprite = build_gba(pid, pasta, args.ms, args.scale, args.filter)
+                except (LookupError, FileNotFoundError, OSError):
                     continue
                 if sprite["id"] in ja_tem:
                     continue
-                if nome.lower().startswith("mega") and "mega" not in sprite["label"].lower():
-                    sprite["label"] = f"{sprite['label']} {nome.replace('_', ' ')}"
+                sprite["label"] = f"{sprite['label']} {nome.replace('_', ' ')}"
                 sprite["hidden"] = True
                 characters.append(sprite)
                 ja_tem.add(sprite["id"])
                 megas.append(sprite["id"])
+            if not megas:
+                for code, nome in form_names(pid).items():
+                    if not nome.lower().startswith("mega"):
+                        continue
+                    try:
+                        sprite = build_pmd(pid, args.ms, args.scale, args.filter, code)
+                    except (SystemExit, subprocess.CalledProcessError, FileNotFoundError):
+                        print(f"aviso: {nome} do {pid} sem sprite de overworld", file=sys.stderr)
+                        continue
+                    if sprite["id"] in ja_tem:
+                        continue
+                    if "mega" not in sprite["label"].lower():
+                        sprite["label"] = f"{sprite['label']} {nome.replace('_', ' ')}"
+                    sprite["hidden"] = True
+                    characters.append(sprite)
+                    ja_tem.add(sprite["id"])
+                    megas.append(sprite["id"])
             if megas:
                 evolve[personagem["id"]] = {"coins": args.mega, "to": megas}
 

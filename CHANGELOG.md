@@ -27,6 +27,11 @@ do meio (0.**3**.0).
 - **Sorteio só entre as bases.** O agente que não tinha personagem escolhido podia sortear uma evolução, uma Mega ou
   até um Pokémon da rua como forma inicial (o sorteio caía sobre a lista inteira do pacote, não só sobre as bases).
   Com isso um agente podia nascer já numa forma final e nunca mais evoluir. Agora o sorteio usa só as bases.
+- **Mega veio de outra fonte.** As Megas passaram a sair do [pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion),
+  que tem overworld de Mega para cada espécie: folha de 192x32 com seis quadros de 32x32 (dois de frente, dois de
+  costas, dois de lado), que vira as três linhas do pacote com a esquerda espelhada. O tamanho bate com o do PMD
+  Collab: Mega Blaziken fica 30x30 contra 27x34 do Blaziken. O pacote passou a ter **dez Megas**: Venusaur,
+  Charizard X, Charizard Y, Blastoise, Blaziken, Gallade, Metagross, Salamence, Garchomp e Pidgeot.
 - **Mega Blaziken saiu: não existe no Collab.** A pasta `0002` do Blaziken é só uma variação de cor do mesmo desenho
   (silhueta idêntica, paleta trocada), então não servia como Mega — o agente "evoluía" para a mesma coisa. Sem
   sprite de Mega Blaziken, ficam como degrau de 250 moedinhas apenas Mega Charizard X e Mega Gallade, que têm
