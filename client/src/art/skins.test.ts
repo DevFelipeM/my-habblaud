@@ -178,3 +178,21 @@ describe('rua do pacote', () => {
     expect(problems).toHaveLength(1);
   });
 });
+
+describe('sorteio entre as bases', () => {
+  it('não sorteia evolução, mega nem bicho de rua como base do agente', () => {
+    const p = pack({
+      version: 1,
+      characters: [
+        { id: 'base-a', ...grid, anims: { walk: {} } },
+        { id: 'base-b', ...grid, anims: { walk: {} } },
+        { id: 'evoluido', hidden: true, ...grid, anims: { walk: {} } },
+        { id: 'de-rua', hidden: true, ...grid, anims: { walk: {} } },
+      ],
+      street: ['de-rua'],
+    });
+    for (let seed = 0; seed < 20; seed++) {
+      expect(['base-a', 'base-b']).toContain(pickCharacter(p, { seed, name: `n${seed}` }).id);
+    }
+  });
+});

@@ -24,6 +24,9 @@ do meio (0.**3**.0).
 - **Pokémon andando na rua.** Com a lista `street` no `pack.json`, os carros dão lugar a Pokémon de verdade andando
   na calçada, com as quatro direções e o passo de cada espécie (Rapidash, Koraidon, Arcanine, Ninetales de Alola,
   Tauros, Pidgeot e Luxray no pacote atual). Sem pacote, os carros continuam.
+- **Sorteio só entre as bases.** O agente que não tinha personagem escolhido podia sortear uma evolução, uma Mega ou
+  até um Pokémon da rua como forma inicial (o sorteio caía sobre a lista inteira do pacote, não só sobre as bases).
+  Com isso um agente podia nascer já numa forma final e nunca mais evoluir. Agora o sorteio usa só as bases.
 - **Mega Blaziken.** A Mega do Blaziken existe no Collab na pasta `0002`, mas o SpriteViewer não dá nome a ela
   (só aparece como "Shiny"). O gerador passou a ter um mapa de exceções para esses casos: com 250 moedinhas o
   Torchic vai até Mega Blaziken. Hoje o degrau de 250 vale para Charizard (Mega X), Gallade e Blaziken.

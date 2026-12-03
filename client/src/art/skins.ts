@@ -306,7 +306,11 @@ export function skinAvatar(who: { seed: number; name?: string; coins?: number },
 export function pickCharacter(pack: SkinPack, who: { seed: number; name: string; coins?: number }): SkinCharacter {
   const id = skinChoice(who.name) ?? pack.assign[who.name];
   const named = id ? pack.characters.find((c) => c.id === id) : undefined;
-  return evolveFrom(pack, named ?? pack.characters[(who.seed >>> 0) % pack.characters.length], who);
+  if (named) return evolveFrom(pack, named, who);
+  // Sorteio só entre as bases: evoluções, megas e bichos de rua não são ponto de partida de agente.
+  const bases = pack.characters.filter((c) => !c.hidden);
+  const pool = bases.length ? bases : pack.characters;
+  return evolveFrom(pack, pool[(who.seed >>> 0) % pool.length], who);
 }
 
 /** Quantos degraus de evolução seguir no máximo (proteção contra ciclo no pack.json). */
