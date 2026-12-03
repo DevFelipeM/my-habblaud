@@ -36,9 +36,10 @@ SPRITE_SETS = {
 # PMD Collab (arte da comunidade, CC BY-NC 4.0): folha com 8 linhas de direção por animação, quadro próprio por espécie.
 PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite"
 PMD_FORMS = "https://raw.githubusercontent.com/PMDCollab/SpriteViewer/master/resources/pokemons.json"
-# Megas que o SpriteViewer não nomeia como Mega na configuração, mas são (conferido na arte):
-# o Blaziken guarda a Mega na pasta 0002, que só aparece lá como "Shiny".
-MEGA_FORMS: dict[int, str] = {257: "0002"}
+# Formas que o SpriteViewer não nomeia na configuração mas são Mega, conferidas na arte.
+# Ficou vazio: a pasta 0002 do Blaziken é só uma variação de cor do mesmo desenho (mesma silhueta, paleta trocada),
+# não uma Mega. Só entra aqui o que muda de verdade o desenho, como Mega Charizard X e Mega Gallade.
+MEGA_FORMS: dict[int, str] = {}
 # Linhas da folha do Mystery Dungeon: 0 frente, 2 direita, 4 costas, 6 esquerda (as ímpares são as diagonais).
 # A 2 e a 6 são fáceis de trocar: conferido no Totodile e no Froakie, o focinho da linha 2 aponta para a direita.
 PMD_ROWS = {"down": 0, "left": 6, "up": 4, "right": 2}
@@ -412,12 +413,21 @@ def merge_pack(characters: list[dict], only: bool, evolve: dict[str, dict] | Non
         pack = json.loads(pack_path.read_text())
     ids = {c["id"] for c in characters}
     keep = [] if only else [c for c in pack["characters"] if c["id"] not in ids]
-    pack["characters"] = keep + characters
+    # Fora quem ficou sem imagem (uma geração anterior pode ter deixado personagem órfão no pack.json).
+    pack["characters"] = [c for c in keep + characters if (SKINS / c["file"]).exists()]
     mapa = dict(pack.get("evolve") or {})
     for origem, destino in (evolve or {}).items():
         mapa[origem] = destino
     if mapa:
-        pack["evolve"] = mapa
+        # Poda degraus que apontam para personagem que não está mais no pacote (evita sobra de uma geração anterior).
+        ids_final = {c["id"] for c in pack["characters"]}
+        mapa = {
+            origem: {**regra, "to": [t for t in (regra["to"] if isinstance(regra["to"], list) else [regra["to"]]) if t in ids_final]}
+            for origem, regra in mapa.items()
+            if origem in ids_final
+        }
+        mapa = {o: (r if (r["to"] if isinstance(r["to"], list) else [r["to"]]) else None) for o, r in mapa.items()}
+        pack["evolve"] = {o: r for o, r in mapa.items() if r}
     if street is not None:
         pack["street"] = street
     pack_path.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n")

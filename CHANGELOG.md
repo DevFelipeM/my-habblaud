@@ -27,9 +27,11 @@ do meio (0.**3**.0).
 - **Sorteio só entre as bases.** O agente que não tinha personagem escolhido podia sortear uma evolução, uma Mega ou
   até um Pokémon da rua como forma inicial (o sorteio caía sobre a lista inteira do pacote, não só sobre as bases).
   Com isso um agente podia nascer já numa forma final e nunca mais evoluir. Agora o sorteio usa só as bases.
-- **Mega Blaziken.** A Mega do Blaziken existe no Collab na pasta `0002`, mas o SpriteViewer não dá nome a ela
-  (só aparece como "Shiny"). O gerador passou a ter um mapa de exceções para esses casos: com 250 moedinhas o
-  Torchic vai até Mega Blaziken. Hoje o degrau de 250 vale para Charizard (Mega X), Gallade e Blaziken.
+- **Mega Blaziken saiu: não existe no Collab.** A pasta `0002` do Blaziken é só uma variação de cor do mesmo desenho
+  (silhueta idêntica, paleta trocada), então não servia como Mega — o agente "evoluía" para a mesma coisa. Sem
+  sprite de Mega Blaziken, ficam como degrau de 250 moedinhas apenas Mega Charizard X e Mega Gallade, que têm
+  desenho próprio. O gerador agora também poda personagem órfão (sem imagem) e degrau que aponta para id fora do
+  pacote.
 - **Mega evolução e formas regionais.** O gerador entende forma no id (`38.1` = Ninetales de Alola) e o
   `--mega 250` acrescenta o degrau final das espécies que têm Mega com sprite de overworld (hoje Mega Charizard X e
   Mega Gallade; Mega Venusaur, Blastoise, Metagross, Salamence, Garchomp, Pidgeot e Charizard Y ainda não têm).
