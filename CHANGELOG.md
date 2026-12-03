@@ -21,6 +21,9 @@ do meio (0.**3**.0).
 - **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
   Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
   pingue-pongue.
+- **Porta alinhada com o vão.** As folhas estavam nascendo um tile acima da passagem (eu partia do `y` da parede
+  subtraindo um tile nas paredes de face) e flutuavam sobre o rodapé. Agora começam no `y` da parede, que é onde a
+  passagem realmente abre.
 - **Portas automáticas.** Cada vão de parede do escritório ganhou duas folhas de vidro com faixa vermelha, que
   deslizam para os batentes quando alguém chega perto e fecham devagar quando o vão esvazia.
 - **Máquina de cura no balcão da recepção.** Painel escuro com tela e seis encaixes de Poké Ball brilhando, no

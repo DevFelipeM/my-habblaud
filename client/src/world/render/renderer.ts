@@ -601,8 +601,9 @@ export class Renderer {
     const dt = this.dt || 1 / 60;
     for (const w of vis.layout.walls) {
       if (w.kind === 'cap' || !w.doorways?.length) continue;
+      // O vão começa no próprio y da parede: a face desce 2 tiles a partir dele e a parede sul, 1.
       const altura = w.kind === 'face' ? 2 * TILE : TILE;
-      const topo = w.y - (w.kind === 'face' ? TILE : 0);
+      const topo = w.y;
       for (const d of w.doorways) {
         const chave = `${vis.id}:${w.x}:${d.x}`;
         const centroX = d.x + d.w / 2;
@@ -613,14 +614,15 @@ export class Renderer {
         const novo = alvo > atual ? Math.min(alvo, atual + passo) : Math.max(alvo, atual - passo);
         this.doorOpen.set(chave, novo);
         const abre = Math.round((d.w / 2) * novo);
+        // As paredes em cache sobem `rise` durante a construção da sala: a porta acompanha.
         const alturaFolha = altura - 2;
-        const topoFolha = topo + 2 - rise;
+        const topoFolha = topo + 1 + rise;
         const vidro = '#9ec9e4';
         const moldura = '#3a4256';
         const vermelho = '#d8453f';
         // batente (topo do vão)
         ctx.fillStyle = moldura;
-        ctx.fillRect(d.x - 1, topo - rise, d.w + 2, 2);
+        ctx.fillRect(d.x - 1, topo + rise, d.w + 2, 2);
         // folhas: fechadas no meio, abertas encostadas nos batentes
         for (const lado of [-1, 1] as const) {
           const largura = Math.max(0, Math.round(d.w / 2 - abre));
