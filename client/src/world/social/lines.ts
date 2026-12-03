@@ -17,14 +17,14 @@ export const INVITE = {
   kitchen: [tr('Bora tomar um café? ☕'), tr('Pausa pro café? ☕'), tr('Bora dar uma pausa na copa?')],
   kitchenGossip: [tr('Tenho uma fofoca… 👀'), tr('Copa. Agora. Tenho novidade 👀')],
   talk: [tr('E aí, tudo certo?'), tr('Ei, {nome}!'), tr('Bora trocar uma ideia?'), tr('Opa, {nome}! Beleza?')],
-  rps: [tr('Jokenpô valendo 🪙{v}?'), tr('Aposto 🪙{v} no jokenpô!'), tr('Pedra, papel e tesoura? 🪙{v}!')],
+  rps: [tr('Jokenpô valendo {v} moedas?'), tr('Aposto {v} moedas no jokenpô!'), tr('Pedra, papel e tesoura? {v} moedas!')],
   rpsHonor: [tr('Jokenpô? Só pela honra 😅'), tr('Jokenpô valendo nada?')],
   mirror: [tr('Bora dar um tapa no visual? 💄'), tr('Espelho? Preciso me arrumar ✨')],
 } satisfies Record<string, Pool>;
 
 export const ACCEPT: Pool = [tr('Bora!'), tr('Partiu!'), 'Fechado! 🤝', tr('Só se for agora!'), tr('Opa!'), tr('Já é!'), tr('Demorou!')];
 export const ACCEPT_BET: Pool = ['Fechado! 🤝', tr('Prepara o bolso 💰'), tr('Vai perder!'), tr('Aceito!')];
-export const ACCEPT_BROKE: Pool = [tr('Tô liso 😅 Só pela honra!'), tr('Sem 🪙… valendo nada?')];
+export const ACCEPT_BROKE: Pool = [tr('Tô liso 😅 Só pela honra!'), tr('Sem moedas… valendo nada?')];
 export const ACCEPT_SLEEPY: Pool = [tr('Hã? Ah… bora 😴'), tr('Acordei! Bora.'), tr('Cinco minutinhos… tá, bora.')];
 export const ACCEPT_SHELL: Pool = [tr('Enquanto o build roda… bora! ⏳'), tr('Meu comando tá rodando, dá tempo ⏳'), tr('Tô esperando o terminal mesmo…')];
 export const ACCEPT_STINGY: Pool = [tr('Aposta? Só um pouquinho 💰'), tr('Valendo pouco, hein')];
@@ -63,7 +63,7 @@ export const PINGPONG = {
 export const RPS = {
   count: [tr('Jo…'), tr('Ken…'), tr('Pô!')],
   tie: [tr('Empate! De novo!'), tr('Pensamos igual 😂'), tr('De novo!')],
-  win: [tr('Ganhei! 💰'), tr('Hoje é meu dia!'), tr('Passa o 🪙!'), tr('Mole demais 😎'), tr('Sabia!')],
+  win: [tr('Ganhei! 💰'), tr('Hoje é meu dia!'), tr('Passa a moeda!'), tr('Mole demais 😎'), tr('Sabia!')],
   winHonor: [tr('Ganhei! 😎'), tr('Sabia!'), tr('Hoje é meu dia!')],
   lose: [tr('Não valeu!'), tr('Sorte sua…'), tr('Meu dinheiro… 😭'), tr('Tá, tá…'), tr('Era pra ser pedra!')],
   rematch: [tr('Revanche!'), tr('Melhor de três!'), tr('De novo, valendo!')],
@@ -88,7 +88,7 @@ export const CHAT = {
   leitura: [tr('Tô lendo um livro ótimo 📚'), tr('Terminei aquele livro!')],
   calma: [tr('Respira… tudo vai compilar 🧘'), tr('Um passo de cada vez.')],
   apostas: [tr('Quem topa um jokenpô depois? 🎲'), tr('Tô com sorte hoje 🍀')],
-  economia: [tr('Tô juntando 🪙 pra férias'), tr('Café de graça é o melhor café')],
+  economia: [tr('Tô juntando moedas pra férias'), tr('Café de graça é o melhor café')],
   generic: [tr('E o fim de semana?'), tr('Preciso de férias 🏖️'), tr('Que dia, hein'), tr('Tá tudo corrido hoje')],
   react: ['KKKKK', tr('Sério?!'), tr('Não acredito 😮'), tr('Verdade!'), tr('Hahaha'), tr('Nem me fala…'), '👀', tr('Pois é'), tr('Mentira!'), tr('Que isso!')],
   laugh: ['KKKKK', tr('Hahaha!'), '😂😂😂'],

@@ -44,9 +44,9 @@ const SOCIAL_HELP: [string, string][] = [
   ['🎮', tr('Videogame no sofá (melhor de 3) ou duelo nos fliperamas, com torcida.')],
   ['🏓', tr('Pingue-pongue até 5 pontos, com placar e torcida atrás da mesa.')],
   ['☕', tr('Papo na copa: pegam café e sentam para fofocar, contar piada e falar de trabalho.')],
-  ['✊', tr('Jokenpô valendo moedinhas: jo-ken-pô, revelação, quem ganha leva o 🪙 (e quem perde pede revanche).')],
+  ['✊', tr('Jokenpô valendo moedinhas: jo-ken-pô, revelação, quem ganha leva as moedas (e quem perde pede revanche).')],
   ['💄', tr('Espelho do banheiro: se arrumam (batom, pente) e aparecem refletidos no vidro.')],
-  ['🪙', tr('Carteira: entram com 🪙100 (subagentes 🪙30), ganham 🪙10 por tarefa concluída, 🪙5 por pedido atendido e 🪙15 por entrega de subagente.')],
+  ['🪙', tr('Carteira: entram com 100 moedas (subagentes 30), ganham 10 por tarefa concluída, 5 por pedido atendido e 15 por entrega de subagente.')],
 ];
 
 /** Eventos do GitHub vistos ao vivo nas sessões (gh, git push, MCP do GitHub). */

@@ -75,7 +75,7 @@ describe('personalidade', () => {
 describe('falas', () => {
   it('preenche os campos; sem valor para um campo, a fala é descartada', () => {
     expect(fill('Viram o commit de {nome}?', { nome: 'Rafaela' })).toBe('Viram o commit de Rafaela?');
-    expect(fill('Jokenpô valendo 🪙{v}?', { v: 10 })).toBe('Jokenpô valendo 🪙10?');
+    expect(fill('Jokenpô valendo {v} moedas?', { v: 10 })).toBe('Jokenpô valendo 10 moedas?');
     expect(fill('Ei, {nome}!', {})).toBeNull();
     const rng = () => 0;
     expect(pick(['Ei, {nome}!', 'E aí?'], rng, {})).toBe('E aí?');
