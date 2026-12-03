@@ -36,6 +36,9 @@ SPRITE_SETS = {
 # PMD Collab (arte da comunidade, CC BY-NC 4.0): folha com 8 linhas de direção por animação, quadro próprio por espécie.
 PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite"
 PMD_FORMS = "https://raw.githubusercontent.com/PMDCollab/SpriteViewer/master/resources/pokemons.json"
+# Megas que o SpriteViewer não nomeia como Mega na configuração, mas são (conferido na arte):
+# o Blaziken guarda a Mega na pasta 0002, que só aparece lá como "Shiny".
+MEGA_FORMS: dict[int, str] = {257: "0002"}
 # Linhas da folha do Mystery Dungeon: 0 frente, 2 direita, 4 costas, 6 esquerda (as ímpares são as diagonais).
 # A 2 e a 6 são fáceis de trocar: conferido no Totodile e no Froakie, o focinho da linha 2 aponta para a direita.
 PMD_ROWS = {"down": 0, "left": 6, "up": 4, "right": 2}
@@ -484,8 +487,11 @@ def main() -> int:
         for personagem in finais:
             pid, forma = parse_spec(str(personagem["id"]).replace("pokemon-", "").replace("-", "."))
             megas: list[str] = []
-            for code, nome in form_names(pid).items():
-                if not nome.lower().startswith("mega"):
+            candidatos = [(c, n) for c, n in form_names(pid).items() if n.lower().startswith("mega")]
+            if pid in MEGA_FORMS:
+                candidatos.append((MEGA_FORMS[pid], "Mega"))
+            for code, nome in candidatos:
+                if any(c["id"] == (f"pokemon-{pid}" if code == "0000" else f"pokemon-{pid}-{int(code)}") for c in characters):
                     continue
                 try:
                     sprite = build_pmd(pid, args.ms, args.scale, args.filter, code)
@@ -494,6 +500,8 @@ def main() -> int:
                     continue
                 if sprite["id"] in ja_tem:
                     continue
+                if nome.lower().startswith("mega") and "mega" not in sprite["label"].lower():
+                    sprite["label"] = f"{sprite['label']} {nome.replace('_', ' ')}"
                 sprite["hidden"] = True
                 characters.append(sprite)
                 ja_tem.add(sprite["id"])
