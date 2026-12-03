@@ -84,7 +84,8 @@ fantasias e crachá de subagente não aparecem nos sprites.
 Evolução:
 
 - `evolve` liga um personagem ao próximo degrau: `coins` é o saldo de moedinhas que faz evoluir e `to` é o destino (um
-  id, ou uma lista quando a espécie tem mais de uma evolução, como o Eevee e o Ralts).
+  id, ou uma lista quando a espécie tem mais de uma evolução, como o Eevee). Com um destino só, é aquele: a Kirlia vai
+  para o Gallade, não para o Gardevoir.
 - O saldo vem da carteira da vida social, por agente: começa em 100, ganha 10 por tarefa concluída, 15 por entrega de
   subagente e 5 por pedido atendido, e oscila nas apostas. A troca acontece na hora, no meio da sala.
 - Sem saldo conhecido (avatar de agente desconhecido, por exemplo), o personagem fica na base.

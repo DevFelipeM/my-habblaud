@@ -21,6 +21,9 @@ do meio (0.**3**.0).
 - **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
   Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
   pingue-pongue.
+- **Ramificação de evolução no gerador.** `--evolve-pick PAI=FILHO` corta as opções de uma espécie: com
+  `--evolve-pick 281=475`, a Kirlia evolui só para o Gallade (o pacote ficou com 52 personagens, sem o
+  Gardevoir).
 - **Evolução por moedinhas.** Com um mapa `evolve` no `pack.json`, o personagem do agente sobe de forma quando a
   carteira da vida social passa do limiar do degrau (125 e 150 por padrão) e a troca vale na hora, no meio da
   sala, também no avatar da lista e da gaveta. Espécie com mais de uma evolução (Eevee, Ralts) escolhe pela

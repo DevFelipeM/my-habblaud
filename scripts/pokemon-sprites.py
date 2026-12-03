@@ -334,8 +334,11 @@ def evolution_edges(pokemon_id: int) -> dict[int, list[int]]:
     return bordas
 
 
-def evolution_steps(pokemon_id: int, limites: list[int]) -> dict[int, list[int]]:
-    """Degraus a partir da espécie pedida: passo 1 = limite[0] moedinhas, passo 2 = limite[1], e assim por diante."""
+def evolution_steps(pokemon_id: int, limites: list[int], escolhas: dict[int, list[int]] | None = None) -> dict[int, list[int]]:
+    """Degraus a partir da espécie pedida: passo 1 = limite[0] moedinhas, passo 2 = limite[1], e assim por diante.
+
+    `escolhas` corta as ramificações: {"281": [475]} faz a Kirlia ir só para o Gallade, sem o Gardevoir.
+    """
     bordas = evolution_edges(pokemon_id)
     passos: dict[int, list[int]] = {}
     fronteira = [pokemon_id]
@@ -343,6 +346,8 @@ def evolution_steps(pokemon_id: int, limites: list[int]) -> dict[int, list[int]]
         proximos: list[int] = []
         for pai in fronteira:
             filhos = bordas.get(pai, [])
+            if escolhas and pai in escolhas:
+                filhos = [f for f in filhos if f in escolhas[pai]]
             if filhos:
                 passos[pai] = filhos
                 proximos.extend(filhos)
@@ -382,6 +387,8 @@ def main() -> int:
     ap.add_argument("--evolve", default="",
                     help="moedinhas de cada degrau de evolução, separadas por vírgula (ex.: 125,150); "
                          "gera as formas evoluídas e grava o mapa \"evolve\" no pack.json")
+    ap.add_argument("--evolve-pick", action="append", default=[], metavar="PAI=FILHO",
+                    help="corta uma ramificação de evolução: 281=475 deixa a Kirlia indo só para o Gallade (repetível)")
     ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
                     help="liga o personagem a um agente do escritório (repetível)")
     ap.add_argument("--only", action="store_true",
@@ -393,9 +400,14 @@ def main() -> int:
     evolve: dict[str, dict] = {}
     if args.evolve.strip():
         limites = [int(x) for x in args.evolve.split(",") if x.strip()]
+        escolhas: dict[int, list[int]] = {}
+        for par in args.evolve_pick:
+            pai, _, filho = par.partition("=")
+            if pai.strip().isdigit() and filho.strip().isdigit():
+                escolhas.setdefault(int(pai), []).append(int(filho))
         ja_tem = {c["id"] for c in characters}
         for pid in args.ids:
-            for passo, (pai, filhos) in enumerate(evolution_steps(pid, limites).items()):
+            for passo, (pai, filhos) in enumerate(evolution_steps(pid, limites, escolhas).items()):
                 evolve[f"pokemon-{pai}"] = {"coins": limites[passo] if passo < len(limites) else limites[-1],
                                             "to": [f"pokemon-{f}" for f in filhos]}
                 for filho in filhos:
