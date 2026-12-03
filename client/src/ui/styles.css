@@ -4310,6 +4310,19 @@
   font-size: 15px;
 }
 
+/* Moeda do Game Corner (art/coin.ts) no lugar do emoji. */
+.ui-coin {
+  display: inline-block;
+  vertical-align: -2px;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.ui-social__purse .ui-coin {
+  vertical-align: -3px;
+}
+
+
 .ui-social__wallet-body {
   display: flex;
   flex-direction: column;

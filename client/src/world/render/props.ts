@@ -114,6 +114,23 @@ function treeSprite(seed: number): PropSprite {
     ['#2c6250', '#3a7e5f', '#53a071', '#82c489'],
   ];
   canopy(p, rng, 18, 18, 11 + Math.floor(rng() * 3), variants[Math.floor(rng() * variants.length)], '#25463a');
+  // Uma em cada três árvores é de frutas (berry tree): pontinhos coloridos na copa.
+  if (seed % 3 === 0) {
+    const fruta = [
+      ['#d94f5c', '#ff8a92'],
+      ['#4a76d9', '#7fa6ff'],
+      ['#e0a13c', '#ffd07a'],
+    ][Math.floor(rng() * 3)];
+    const quantas = 8 + Math.floor(rng() * 5);
+    for (let i = 0; i < quantas; i++) {
+      const a = rng() * Math.PI * 2;
+      const r = Math.sqrt(rng()) * 10;
+      const x = Math.round(18 + Math.cos(a) * r);
+      const y = Math.round(17 + Math.sin(a) * r * 0.8);
+      p.set(x, y, fruta[0]);
+      p.set(x, y - 1, fruta[1]);
+    }
+  }
   p.flush();
   return { canvas: c, ax: 18, ay: 45 };
 }
@@ -142,19 +159,46 @@ function pineSprite(seed: number): PropSprite {
   return { canvas: c, ax: 14, ay: 45 };
 }
 
+/**
+ * Capim alto (a "tall grass" dos jogos): moita de folhas compridas e pontudas em três camadas (as de trás mais
+ * escuras e altas), sem copa redonda. O balanço, quando alguém passa, é desenhado por cima pelo renderer
+ * (drawProp, em grassTouched).
+ */
 function bushSprite(seed: number): PropSprite {
   const rng = mulberry32(seed);
-  const [c, ctx] = makeCanvas(22, 16);
-  shadowEllipse(ctx, 11, 14, 9, 2, 0.22);
-  const p = new Painter(ctx, 22, 16);
-  canopy(p, rng, 11, 9, 6, ['#34663f', '#47864c', '#62a45a', '#8cc66f'], '#264a36');
-  // florzinhas
-  if (rng() < 0.6) {
-    const col = ['#f2d14b', '#f28aa5', '#ffffff'][Math.floor(rng() * 3)];
-    for (let i = 0; i < 4; i++) p.set(6 + Math.floor(rng() * 10), 5 + Math.floor(rng() * 6), col);
+  const L = 26;
+  const A = 22;
+  const [c, ctx] = makeCanvas(L, A);
+  shadowEllipse(ctx, L / 2, A - 2, 10, 2, 0.2);
+  const p = new Painter(ctx, L, A);
+  const tons = ['#26512f', '#336b3b', '#428547', '#57a355', '#78c069'];
+  const base = A - 2;
+  // montinho de folhas curtas na base, para a moita ter peso
+  for (let x = 4; x < L - 4; x++) {
+    const altura = 3 + Math.round(Math.abs(L / 2 - x) / 5);
+    for (let y = base - altura; y < base; y++) p.set(x, y, tons[y > base - 2 ? 0 : 1]);
+  }
+  // camada de trás: folhas escuras e altas; depois as da frente, mais claras e curtas
+  const camadas: [number, number, number][] = [
+    [9, 14, 0],
+    [12, 17, 1],
+    [13, 18, 2],
+  ];
+  for (const [quantas, altura, tom] of camadas) {
+    for (let i = 0; i < quantas; i++) {
+      const x = 3 + Math.floor(rng() * (L - 6));
+      const h = Math.max(5, altura - 4 + Math.floor(rng() * 6));
+      const curva = rng() < 0.5 ? -1 : 1;
+      for (let y = 0; y < h; y++) {
+        const px = x + Math.round((curva * y * 2) / Math.max(4, h));
+        const yy = base - y;
+        p.set(px, yy, tons[Math.min(4, tom + (y > h - 3 ? 2 : 0))]);
+        if (y < h - 4) p.set(px - 1, yy, tons[Math.max(0, tom)]);
+      }
+    }
   }
   p.flush();
-  return { canvas: c, ax: 11, ay: 14 };
+  return { canvas: c, ax: L / 2, ay: base };
 }
 
 function flowersSprite(seed: number): PropSprite {
@@ -197,21 +241,30 @@ function hedgeSprite(seed: number): PropSprite {
   return { canvas: c, ax: 17, ay: 14 };
 }
 
+/** Poste da rua: haste metálica com uma Poké Ball no topo (a luz sai do miolo dela). */
 function lampSprite(): PropSprite {
   const [c, ctx] = makeCanvas(10, 36);
   shadowEllipse(ctx, 5, 34, 4, 1, 0.25);
   ctx.fillStyle = '#2e3648';
-  ctx.fillRect(4, 6, 2, 28);
+  ctx.fillRect(4, 8, 2, 26);
   ctx.fillStyle = '#4a5468';
-  ctx.fillRect(4, 6, 1, 28);
-  ctx.fillStyle = '#2e3648';
-  ctx.fillRect(1, 2, 8, 5);
-  ctx.fillStyle = '#ffe9a8';
-  ctx.fillRect(2, 4, 6, 2);
-  ctx.fillStyle = '#fff6d6';
-  ctx.fillRect(3, 4, 2, 1);
+  ctx.fillRect(4, 8, 1, 26);
+  // base
   ctx.fillStyle = '#3a4152';
   ctx.fillRect(3, 32, 4, 2);
+  // Poké Ball: metade vermelha, metade clara, faixa e miolo escuros
+  ctx.fillStyle = '#141b30';
+  ctx.fillRect(2, 1, 6, 7);
+  ctx.fillStyle = '#e05250';
+  ctx.fillRect(3, 2, 4, 3);
+  ctx.fillStyle = '#f5f1e6';
+  ctx.fillRect(3, 5, 4, 2);
+  ctx.fillStyle = '#141b30';
+  ctx.fillRect(3, 4, 4, 1);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillRect(4, 4, 2, 1);
+  ctx.fillStyle = '#fff6d6';
+  ctx.fillRect(3, 2, 1, 1);
   return { canvas: c, ax: 5, ay: 34 };
 }
 

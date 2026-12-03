@@ -484,7 +484,7 @@ export class Renderer {
           this.drawCharacter(e.ref as Character, now, sel);
           break;
         case K.Prop:
-          this.drawProp(e.ref as ExteriorProp, e.scale);
+          this.drawProp(e.ref as ExteriorProp, e.scale, now);
           break;
         case K.Car:
           this.drawCar(e.ref as Car, now);
@@ -1107,7 +1107,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawProp(prop: ExteriorProp, alpha: number): void {
+  private drawProp(prop: ExteriorProp, alpha: number, now: number): void {
     if (prop.kind === 'paving') {
       const c = this.pavingCanvas(prop);
       if (alpha < 1) this.ctx.globalAlpha = alpha;
@@ -1117,8 +1117,18 @@ export class Renderer {
     }
     const s = propSprite(prop);
     if (alpha < 1) this.ctx.globalAlpha = alpha;
-    this.ctx.drawImage(s.canvas, Math.round(prop.x - s.ax), Math.round(prop.y - s.ay));
+    // Capim alto balança quando alguém passa por perto (o resto dos props fica parado).
+    const balanco = prop.kind === 'bush' && this.grassTouched(prop) ? Math.round(Math.sin(now / 90) * 1.6) : 0;
+    this.ctx.drawImage(s.canvas, Math.round(prop.x - s.ax) + balanco, Math.round(prop.y - s.ay));
     this.ctx.globalAlpha = 1;
+  }
+
+  /** Alguém (agente ou visitante) a menos de um tile e meio do capim? */
+  private grassTouched(prop: ExteriorProp): boolean {
+    const raio = TILE * 1.5;
+    const perto = (x: number, y: number) => Math.abs(x - prop.x) < raio && Math.abs(y - prop.y) < raio;
+    for (const ch of this.sim.chars.values()) if (!ch.gone && perto(ch.x, ch.y)) return true;
+    return this.sim.visitor ? perto(this.sim.visitor.x, this.sim.visitor.y) : false;
   }
 
   private pavings = new Map<string, HTMLCanvasElement>();

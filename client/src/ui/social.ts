@@ -2,13 +2,17 @@
 // placar, personalidade, amizades/rivalidades com quem está no escritório e o extrato.
 import type { AgentSocial } from '../world/api';
 import type { UiContext } from './context';
+import { coinImage } from '../art/coin';
 import { h, setHidden, setText, setTitle } from './dom';
 import { plural, relativeTime } from './format';
 import { tr } from '../../../shared/i18n';
 
-/** "+🪙10" / "−🪙10" (sinal tipográfico de menos). */
+/**
+ * "+10" / "−10" ao lado da moeda do Game Corner. O sinal é tipográfico (menos de verdade) e a moeda entra como
+ * imagem, no lugar do emoji.
+ */
 export function coinDelta(delta: number): string {
-  return `${delta >= 0 ? '+' : '−'}🪙${Math.abs(delta)}`;
+  return `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}`;
 }
 
 /** "3 vitórias · 1 derrota" (ou "Sem partidas ainda"). */
@@ -55,7 +59,7 @@ export class SocialSection {
     const wallet = h(
       'div',
       { class: 'ui-social__wallet' },
-      h('span', { class: 'ui-social__purse', attrs: { 'aria-hidden': 'true' }, text: '🪙' }),
+      h('span', { class: 'ui-social__purse', attrs: { 'aria-hidden': 'true' } }, coinImage(2)),
       h('div', { class: 'ui-social__wallet-body' }, h('div', { class: 'ui-social__wallet-line' }, this.coins, this.record), this.earned),
     );
     setTitle(wallet, tr('Moedinhas fictícias: entra no escritório com um saldo, ganha 🪙10 por tarefa concluída e 🪙5 por pedido atendido, e aposta com os colegas. Ficam salvas neste navegador.'));
@@ -78,7 +82,7 @@ export class SocialSection {
     const s: AgentSocial | null = this.ctx.world.social?.(id) ?? null;
     setHidden(this.el, !s);
     if (!s) return;
-    setText(this.extra, `🪙 ${s.coins}`);
+    this.extra.replaceChildren(coinImage(1), document.createTextNode(` ${s.coins}`));
     setText(this.doing, s.doing ?? '');
     setHidden(this.doing, !s.doing);
     setText(this.coins, tr('{0} moedinhas', [s.coins]));

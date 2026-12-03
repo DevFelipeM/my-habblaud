@@ -21,6 +21,12 @@ do meio (0.**3**.0).
 - **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
   Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
   pingue-pongue.
+- **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
+  (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
+  uma Poké Ball no centro (`art/coin.ts`).
+- **Capim alto no lugar dos arbustos.** O quintal ganhou a tall grass dos jogos: moitas de folhas pontudas em três
+  camadas, que **balançam quando um agente passa por perto**. Uma em cada três árvores virou árvore de frutas, com
+  pontinhos coloridos na copa, e os postes da rua ganharam uma Poké Ball no topo.
 - **Pokémon andando na rua.** Com a lista `street` no `pack.json`, os carros dão lugar a Pokémon de verdade andando
   na calçada, com as quatro direções e o passo de cada espécie (Rapidash, Koraidon, Arcanine, Ninetales de Alola,
   Tauros, Pidgeot e Luxray no pacote atual). Sem pacote, os carros continuam.
