@@ -297,25 +297,40 @@ function parasolSprite(seed: number): PropSprite {
 function totemSprite(): PropSprite {
   const [c, ctx] = makeCanvas(14, 34);
   shadowEllipse(ctx, 7, 32, 6, 1.5, 0.25);
+  // Poste da placa: mesma base metálica de sempre.
   ctx.fillStyle = '#141b30';
   ctx.fillRect(2, 2, 10, 30);
   ctx.fillStyle = '#1c2541';
   ctx.fillRect(3, 3, 8, 28);
   ctx.fillStyle = '#2a355a';
   ctx.fillRect(3, 3, 1, 28);
-  // faixa laranja no topo, "H" claro e "b" laranja (as cores de "Hab" e "blaud" na placa)
-  ctx.fillStyle = '#f2a33a';
-  ctx.fillRect(3, 5, 8, 2);
+  // Placa do Centro Pokémon: Poké Ball em relevo, vermelho por cima e branco embaixo.
+  const ball = (cx: number, cy: number, r: number) => {
+    ctx.fillStyle = '#141b30';
+    ctx.fillRect(cx - r, cy - r, r * 2 + 1, r * 2 + 1);
+    ctx.fillStyle = '#e05250';
+    ctx.fillRect(cx - r + 1, cy - r + 1, r * 2 - 1, r);
+    ctx.fillStyle = '#f5f1e6';
+    ctx.fillRect(cx - r + 1, cy + 1, r * 2 - 1, r - 1);
+    ctx.fillStyle = '#141b30';
+    ctx.fillRect(cx - r + 1, cy, r * 2 - 1, 1);
+    ctx.fillStyle = '#f5f1e6';
+    ctx.fillRect(cx - 1, cy - 1, 2, 2);
+    ctx.fillStyle = '#141b30';
+    ctx.fillRect(cx, cy, 1, 1);
+  };
+  ball(7, 11, 3);
+  // Letreiro: "PC" em branco, o resto do poste como moldura.
   ctx.fillStyle = '#f5f1e6';
-  ctx.fillRect(4, 11, 1, 6);
-  ctx.fillRect(8, 11, 1, 6);
-  ctx.fillRect(5, 13, 3, 1);
-  ctx.fillStyle = '#f2a33a';
-  ctx.fillRect(5, 19, 1, 6);
-  ctx.fillRect(6, 21, 2, 1);
-  ctx.fillRect(8, 22, 1, 2);
-  ctx.fillRect(6, 24, 2, 1);
-  // base
+  ctx.fillRect(4, 18, 1, 4);
+  ctx.fillRect(4, 18, 3, 1);
+  ctx.fillRect(4, 21, 3, 1);
+  ctx.fillRect(9, 18, 1, 4);
+  ctx.fillRect(8, 18, 2, 1);
+  ctx.fillRect(8, 22, 2, 1);
+  // faixa de identificação na base
+  ctx.fillStyle = '#e05250';
+  ctx.fillRect(4, 25, 6, 2);
   ctx.fillStyle = '#8d96a3';
   ctx.fillRect(1, 31, 12, 2);
   return { canvas: c, ax: 7, ay: 32 };

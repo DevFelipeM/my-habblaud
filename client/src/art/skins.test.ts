@@ -163,3 +163,18 @@ describe('evolução por moedinhas', () => {
     expect(pickCharacter(p, { seed: 3, name: 'quem-nao-tem' }).id).toBe('outro');
   });
 });
+
+describe('rua do pacote', () => {
+  it('lê a lista de quem anda na rua e ignora id desconhecido', () => {
+    const { pack: p, problems } = parseSkinPack({
+      version: 1,
+      characters: [
+        { id: 'a', ...grid, anims: { walk: {} } },
+        { id: 'b', ...grid, anims: { walk: {} } },
+      ],
+      street: ['a', 'nao-existe'],
+    });
+    expect(p?.street).toEqual(['a']);
+    expect(problems).toHaveLength(1);
+  });
+});

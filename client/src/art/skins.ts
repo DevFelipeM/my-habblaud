@@ -49,6 +49,8 @@ export interface SkinPack {
   poses: Partial<Record<Pose, string>>;
   /** Personagem → degrau de evolução, por moedinhas da carteira do agente. */
   evolve: Record<string, SkinEvolve>;
+  /** Personagens que aparecem andando na rua do lado de fora (bicho selvagem, sem agente). */
+  street: string[];
 }
 
 export interface ResolvedFrame {
@@ -166,7 +168,14 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
       evolve[from] = { coins, to: Array.isArray(v.to) ? lista : lista[0] };
     }
   }
-  return { pack: { characters, assign, poses, evolve }, problems };
+  const street: string[] = [];
+  if (Array.isArray(raw.street)) {
+    for (const id of raw.street) {
+      if (typeof id === 'string' && ids.has(id)) street.push(id);
+      else problems.push(`street: personagem "${String(id)}" não existe`);
+    }
+  }
+  return { pack: { characters, assign, poses, evolve, street }, problems };
 }
 
 function parseAnim(a: Record<string, unknown> | null, where: string, problems: string[]): SkinAnim | null {
@@ -249,6 +258,24 @@ export function packCharacters(): SkinCharacter[] {
 }
 
 /** Personagem do pacote que cabe a este agente (nome + semente); null sem pacote. */
+/** Quantos quadros e quanto dura cada um na caminhada do personagem (para quem anima por conta própria). */
+export function skinWalkInfo(id: string): { frames: number; ms: number } | null {
+  if (!loaded) return null;
+  const ch = loaded.pack.characters.find((c) => c.id === id);
+  const f = ch ? resolveFrame(loaded.pack, ch, 'walk', 'right', 200) : null;
+  return f ? { frames: f.frames, ms: f.ms || 200 } : null;
+}
+
+/** Quem anda na rua (ids do pacote), na ordem em que o pack.json listou. Sem pacote, vazio. */
+export function streetCharacters(): readonly string[] {
+  return loaded ? loaded.pack.street : [];
+}
+
+/** Quadro da caminhada de um personagem do pacote, para os bichos que andam na rua. */
+export function skinWalkSprite(id: string, dir: 'left' | 'right', frame: number): Sprite | null {
+  return skinPreview(id, 'walk', dir, frame, 200);
+}
+
 export function skinCharacterFor(who: { seed: number; name?: string; coins?: number }): SkinCharacter | null {
   return loaded ? pickCharacter(loaded.pack, { seed: who.seed, name: who.name ?? '', coins: who.coins }) : null;
 }

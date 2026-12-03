@@ -35,6 +35,7 @@ SPRITE_SETS = {
 }
 # PMD Collab (arte da comunidade, CC BY-NC 4.0): folha com 8 linhas de direção por animação, quadro próprio por espécie.
 PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite"
+PMD_FORMS = "https://raw.githubusercontent.com/PMDCollab/SpriteViewer/master/resources/pokemons.json"
 # Linhas da folha do Mystery Dungeon: 0 frente, 2 direita, 4 costas, 6 esquerda (as ímpares são as diagonais).
 # A 2 e a 6 são fáceis de trocar: conferido no Totodile e no Froakie, o focinho da linha 2 aponta para a direita.
 PMD_ROWS = {"down": 0, "left": 6, "up": 4, "right": 2}
@@ -172,11 +173,44 @@ def snap_to_palette(im: Image.Image, palette: set[tuple[int, int, int]], alpha_t
     return im
 
 
-def pmd_anim(pokemon_id: int, anim: str = "Walk") -> tuple[list[Image.Image], int, int, int]:
+def form_names(pokemon_id: int) -> dict[str, str]:
+    """Nome de cada forma da espécie no SpriteCollab ("0001" -> "Alola", "0001" -> "Mega_X"). Vazio sem rede."""
+    destino = CACHE / "pmd-pokemons.json"
+    if not download(PMD_FORMS, destino):
+        return {}
+    try:
+        dados = json.loads(destino.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+    especie = dados.get(f"{pokemon_id:04d}") or {}
+    formas = especie.get("forms") or {}
+    return {f: (forma or {}).get("name", "Normal") for f, forma in formas.items() if not f.endswith(("s", "f"))}
+
+
+def pmd_folder(pokemon_id: int, form: str) -> str | None:
+    """Pasta da animação: a forma normal fica na raiz da espécie; as outras, numa subpasta com o nome da forma.
+
+    Sempre tenta a raiz antes da subpasta da própria forma — nunca a raiz para uma forma que não é a normal, senão
+    a Ninetales de Alola sairia igual à de Kanto.
+    """
+    dex = f"{pokemon_id:04d}"
+    candidatos = [f"{PMD}/{dex}", f"{PMD}/{dex}/{form}"] if form == "0000" else [f"{PMD}/{dex}/{form}"]
+    for caminho in candidatos:
+        sonda = CACHE / f"pmd-{dex}-{form}.probe"
+        if download(f"{caminho}/Walk-Anim.png", sonda):
+            sonda.unlink(missing_ok=True)
+            return caminho
+    return None
+
+
+def pmd_anim(pokemon_id: int, anim: str = "Walk", form: str = "0000") -> tuple[list[Image.Image], int, int, int]:
     """Quadros (4 linhas de direção) da animação do PMD Collab, o tamanho do quadro e a duração de um quadro."""
     dex = f"{pokemon_id:04d}"
-    xml = CACHE / f"pmd-{dex}-AnimData.xml"
-    download(f"{PMD}/{dex}/AnimData.xml", xml)
+    pasta = pmd_folder(pokemon_id, form)
+    if not pasta:
+        raise LookupError(f"PMD {dex}/{form}: sem animação de caminhada")
+    xml = CACHE / f"pmd-{dex}-{form}-AnimData.xml"
+    download(f"{pasta}/AnimData.xml", xml)
     raw = xml.read_text(encoding="utf-8", errors="replace")
     m = re.search(
         rf"<Name>{anim}</Name>.*?<FrameWidth>(\d+)</FrameWidth>\s*<FrameHeight>(\d+)</FrameHeight>(.*?)</Anim>",
@@ -191,16 +225,25 @@ def pmd_anim(pokemon_id: int, anim: str = "Walk") -> tuple[list[Image.Image], in
     return fw, fh, passo, dex
 
 
-def build_pmd(pokemon_id: int, ms: int | None, scale: float, filter_name: str) -> dict:
+def pmd_label(pokemon_id: int, form: str) -> str:
+    base = species_name(pokemon_id)
+    nome = form_names(pokemon_id).get(form, "Normal")
+    if form == "0000" or nome == "Normal":
+        return base
+    return f"{base} {nome.replace('_', ' ')}"
+
+
+def build_pmd(pokemon_id: int, ms: int | None, scale: float, filter_name: str, form: str = "0000") -> dict:
     """Monta a folha do pacote a partir das quatro direções do PMD Collab (arte de fã, licença CC BY-NC)."""
     dex = f"{pokemon_id:04d}"
     for anim in ("Walk", "Idle"):
         try:
-            fw, fh, passo, _ = pmd_anim(pokemon_id, anim)
+            fw, fh, passo, _ = pmd_anim(pokemon_id, anim, form)
         except (LookupError, subprocess.CalledProcessError):
             continue
-        png = CACHE / f"pmd-{dex}-{anim}.png"
-        if not download(f"{PMD}/{dex}/{anim}-Anim.png", png):
+        pasta = pmd_folder(pokemon_id, form)
+        png = CACHE / f"pmd-{dex}-{form}-{anim}.png"
+        if not pasta or not download(f"{pasta}/{anim}-Anim.png", png):
             continue
         folha = Image.open(png).convert("RGBA")
         cols = max(1, folha.width // fw)
@@ -241,12 +284,12 @@ def build_pmd(pokemon_id: int, ms: int | None, scale: float, filter_name: str) -
                     (col * frame_w + (frame_w - im.width) // 2, indice * frame_h + (frame_h - im.height)),
                 )
 
-        name = f"pokemon-{pokemon_id}"
+        name = f"pokemon-{pokemon_id}" if form == "0000" else f"pokemon-{pokemon_id}-{int(form)}"
         SKINS.mkdir(parents=True, exist_ok=True)
         sheet.save(SKINS / f"{name}.png")
         return {
             "id": name,
-            "label": species_name(pokemon_id),
+            "label": pmd_label(pokemon_id, form),
             "file": f"{name}.png",
             "frameW": frame_w,
             "frameH": frame_h,
@@ -257,12 +300,13 @@ def build_pmd(pokemon_id: int, ms: int | None, scale: float, filter_name: str) -
                 "stand": {"frames": 1, "ms": 600, "rows": {"down": 0, "left": 1, "up": 2, "right": 3}},
             },
         }
-    raise SystemExit(f"PMD sem Walk nem Idle para o {pokemon_id}")
+    raise SystemExit(f"PMD sem Walk nem Idle para o {pokemon_id}/{form}")
 
 
-def build(pokemon_id: int, ms: int, scale: float = 1, filter_name: str = "box", source: str = "animated") -> dict:
+def build(pokemon_id: int, ms: int, scale: float = 1, filter_name: str = "box", source: str = "animated",
+          form: str = "0000") -> dict:
     if source == "pmd":
-        return build_pmd(pokemon_id, ms, scale, filter_name)
+        return build_pmd(pokemon_id, ms, scale, filter_name, form)
     front_raw, front_anim = frames_of(pokemon_id, back=False, source=source)
     back_raw, back_anim = frames_of(pokemon_id, back=True, source=source)
     # Sprite estático (sem animação no jogo) vira um quadro só: melhor um andar parado do que dois iguais se mexendo.
@@ -357,7 +401,8 @@ def evolution_steps(pokemon_id: int, limites: list[int], escolhas: dict[int, lis
     return passos
 
 
-def merge_pack(characters: list[dict], only: bool, evolve: dict[str, dict] | None = None) -> None:
+def merge_pack(characters: list[dict], only: bool, evolve: dict[str, dict] | None = None,
+               street: list[str] | None = None) -> None:
     pack_path = SKINS / "pack.json"
     pack = {"version": 1, "characters": [], "assign": {}, "poses": {}}
     if pack_path.exists():
@@ -370,12 +415,15 @@ def merge_pack(characters: list[dict], only: bool, evolve: dict[str, dict] | Non
         mapa[origem] = destino
     if mapa:
         pack["evolve"] = mapa
+    if street is not None:
+        pack["street"] = street
     pack_path.write_text(json.dumps(pack, indent=2, ensure_ascii=False) + "\n")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("ids", nargs="+", type=int, help="números da Pokédex (ex.: 4 para Charmander)")
+    ap.add_argument("ids", nargs="+",
+                    help="números da Pokédex (ex.: 4 para Charmander), com forma opcional: 38.1 = Ninetales de Alola")
     ap.add_argument("--ms", type=int, default=0,
                     help="duração de cada quadro da caminhada (padrão: a da arte de origem)")
     ap.add_argument("--scale", type=float, default=1,
@@ -387,6 +435,10 @@ def main() -> int:
     ap.add_argument("--evolve", default="",
                     help="moedinhas de cada degrau de evolução, separadas por vírgula (ex.: 125,150); "
                          "gera as formas evoluídas e grava o mapa \"evolve\" no pack.json")
+    ap.add_argument("--mega", type=int, default=0, metavar="MOEDAS",
+                    help="degrau final das formas que têm Mega com sprite (ex.: 250)")
+    ap.add_argument("--street", default="",
+                    help="lista de ids que também aparecem andando na rua (ex.: 78,998,59,38.1,128,18,405)")
     ap.add_argument("--evolve-pick", action="append", default=[], metavar="PAI=FILHO",
                     help="corta uma ramificação de evolução: 281=475 deixa a Kirlia indo só para o Gallade (repetível)")
     ap.add_argument("--assign", action="append", default=[], metavar="AGENTE=ID",
@@ -395,7 +447,12 @@ def main() -> int:
                     help="descarta os outros personagens do pacote (todo agente do escritório vira Pokémon)")
     args = ap.parse_args()
 
-    characters = [build(pid, args.ms, args.scale, args.filter, args.source) for pid in args.ids]
+    def parse_spec(spec: str) -> tuple[int, str]:
+        numero, _, forma = spec.partition(".")
+        return int(numero), f"{int(forma):04d}" if forma else "0000"
+
+    pedidos = [parse_spec(spec) for spec in args.ids]
+    characters = [build(pid, args.ms, args.scale, args.filter, args.source, forma) for pid, forma in pedidos]
 
     evolve: dict[str, dict] = {}
     if args.evolve.strip():
@@ -406,7 +463,7 @@ def main() -> int:
             if pai.strip().isdigit() and filho.strip().isdigit():
                 escolhas.setdefault(int(pai), []).append(int(filho))
         ja_tem = {c["id"] for c in characters}
-        for pid in args.ids:
+        for pid, _forma in pedidos:
             for passo, (pai, filhos) in enumerate(evolution_steps(pid, limites, escolhas).items()):
                 evolve[f"pokemon-{pai}"] = {"coins": limites[passo] if passo < len(limites) else limites[-1],
                                             "to": [f"pokemon-{f}" for f in filhos]}
@@ -422,7 +479,43 @@ def main() -> int:
                     evoluido["hidden"] = True
                     characters.append(evoluido)
                     ja_tem.add(nome)
-    merge_pack(characters, args.only, evolve)
+    if args.mega > 0:
+        finais = [c for c in characters if c["id"] not in evolve]
+        for personagem in finais:
+            pid, forma = parse_spec(str(personagem["id"]).replace("pokemon-", "").replace("-", "."))
+            megas: list[str] = []
+            for code, nome in form_names(pid).items():
+                if not nome.lower().startswith("mega"):
+                    continue
+                try:
+                    sprite = build_pmd(pid, args.ms, args.scale, args.filter, code)
+                except (SystemExit, subprocess.CalledProcessError, FileNotFoundError):
+                    print(f"aviso: {nome} do {pid} sem sprite de overworld", file=sys.stderr)
+                    continue
+                if sprite["id"] in ja_tem:
+                    continue
+                sprite["hidden"] = True
+                characters.append(sprite)
+                ja_tem.add(sprite["id"])
+                megas.append(sprite["id"])
+            if megas:
+                evolve[personagem["id"]] = {"coins": args.mega, "to": megas}
+
+    rua: list[str] | None = None
+    if args.street.strip():
+        rua = []
+        ids_rua = [parse_spec(spec) for spec in args.street.split(",") if spec.strip()]
+        for pid, forma in ids_rua:
+            nome = f"pokemon-{pid}" if forma == "0000" else f"pokemon-{pid}-{int(forma)}"
+            alvo = next((c for c in characters if c["id"] == nome), None)
+            if alvo:
+                # Pokémon de rua são bicho selvagem: não entram no seletor do agente.
+                alvo["hidden"] = True
+                rua.append(nome)
+            else:
+                print(f"aviso: {nome} fora do pacote, não entra na rua", file=sys.stderr)
+
+    merge_pack(characters, args.only, evolve, rua)
     for c in characters:
         print(f"{c['id']} ({c['label']}): {c['file']} ({c['frameW']}x{c['frameH']}, {c['anims']['walk']['frames']} quadros)")
 

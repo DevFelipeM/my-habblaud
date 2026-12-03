@@ -81,6 +81,11 @@ ordem: o nome dado em `poses`, a animação com o nome da pose e as alternativas
 `stand`, as outras em `stand`). Sem `stand`, o personagem fica parado no primeiro quadro do `walk`. Itens na mão,
 fantasias e crachá de subagente não aparecem nos sprites.
 
+Rua:
+
+- `street` lista os personagens que aparecem andando na rua em frente ao prédio, no lugar dos carros. São bicho
+  selvagem: não entram no seletor do agente e não evoluem. Sem pacote (ou com a lista vazia), os carros voltam.
+
 Evolução:
 
 - `evolve` liga um personagem ao próximo degrau: `coins` é o saldo de moedinhas que faz evoluir e `to` é o destino (um

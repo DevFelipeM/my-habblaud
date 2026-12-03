@@ -2,6 +2,7 @@
 // ordenadas por profundidade -> luz/escuridão -> ícones. A passada em espaço de tela (texto
 // nítido) fica em overlay.ts.
 import { TILE, type ArtModule, type CharacterFrameRequest, type IconName, type ScreenMode, type Sprite } from '../../art/api';
+import { skinWalkInfo, skinWalkSprite, streetCharacters } from '../../art/skins';
 import type { SeasonalTheme, WorldOptions } from '../api';
 import type { WorldAssets } from '../assets';
 import type { Camera } from '../camera';
@@ -46,6 +47,10 @@ interface Car {
   dir: 1 | -1;
   speed: number;
   variant: number;
+  /** Personagem do pacote de sprites que anda na rua no lugar do carro (art/skins.ts). */
+  skin?: string;
+  /** Quando o bicho entrou na rua (o quadro da caminhada sai do tempo desde então). */
+  bornAt?: number;
 }
 
 /** Posição da cabeça (px de mundo) de cada personagem desenhado neste frame. */
@@ -482,7 +487,7 @@ export class Renderer {
           this.drawProp(e.ref as ExteriorProp, e.scale);
           break;
         case K.Car:
-          this.drawCar(e.ref as Car);
+          this.drawCar(e.ref as Car, now);
           break;
       }
     }
@@ -1134,7 +1139,17 @@ export class Renderer {
     return c;
   }
 
-  private drawCar(car: Car): void {
+  private drawCar(car: Car, now: number): void {
+    if (car.skin) {
+      const info = skinWalkInfo(car.skin);
+      const s = info
+        ? skinWalkSprite(car.skin, car.dir < 0 ? 'left' : 'right', Math.floor((now - (car.bornAt ?? now)) / info.ms))
+        : null;
+      if (s) {
+        this.ctx.drawImage(s.canvas, Math.round(car.x - s.ax), Math.round(car.y - s.ay));
+        return;
+      }
+    }
     const s = carSprite(car.variant, car.dir < 0);
     this.ctx.drawImage(s.canvas, Math.round(car.x - s.ax), Math.round(car.y - s.ay));
   }
@@ -1146,7 +1161,20 @@ export class Renderer {
     if (now >= this.nextCarAt) {
       this.nextCarAt = now + 4000 + Math.random() * 9000;
       const lane = this.exterior.lanes[Math.floor(Math.random() * this.exterior.lanes.length)];
-      if (lane) this.cars.push({ x: lane.dir > 0 ? x0 : x1, y: lane.y, dir: lane.dir, speed: 38 + Math.random() * 30, variant: Math.floor(Math.random() * 6) });
+      // Com o pacote de sprites, quem anda na rua é Pokémon (passo de bicho, não de carro).
+      const rua = streetCharacters();
+      const skin = rua.length ? rua[Math.floor(Math.random() * rua.length)] : undefined;
+      if (lane) {
+        this.cars.push({
+          x: lane.dir > 0 ? x0 : x1,
+          y: lane.y,
+          dir: lane.dir,
+          speed: skin ? 26 + Math.random() * 16 : 38 + Math.random() * 30,
+          variant: Math.floor(Math.random() * 6),
+          skin,
+          bornAt: now,
+        });
+      }
     }
     for (const c of this.cars) c.x += c.dir * c.speed * Math.min(dt, 0.1);
     if (this.cars.length) this.cars = this.cars.filter((c) => c.x >= x0 - 10 && c.x <= x1 + 10);

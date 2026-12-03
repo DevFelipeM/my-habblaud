@@ -1211,8 +1211,16 @@ function drawLanyard(dc: Dc): void {
   if (!col) return;
   const { b, r } = dc;
   const y = 18 + r.ub;
-  const card = '#f6f4ee';
+  // Insígnia de ginásio no lugar do crachá: losango metálico com gema na cor do cordão.
+  const rim = '#f6f4ee';
   const lx = r.lean;
+  const gem = (x: number, top: number) => {
+    b.set(x + 1, top, rim);
+    b.set(x, top + 1, rim);
+    b.set(x + 2, top + 1, rim);
+    b.set(x + 1, top + 1, col);
+    b.set(x + 1, top + 2, shade(col, -0.2));
+  };
   if (r.view === 'down') {
     b.set(10, y, col);
     b.set(13, y, col);
@@ -1220,10 +1228,7 @@ function drawLanyard(dc: Dc): void {
     b.set(13, y + 1, col);
     b.set(11, y + 2, col);
     b.set(12, y + 2, col);
-    b.rect(10, y + 3, 4, 3, card);
-    b.rect(10, y + 3, 4, 1, shade(col, -0.05));
-    b.set(11, y + 4, '#7f93b3');
-    b.set(12, y + 4, '#c9d2e0');
+    gem(10, y + 3);
     b.set(13, y + 5, '#d6d3cb');
   } else if (r.view === 'up') {
     b.hline(9, 14, y, col);
@@ -1233,9 +1238,7 @@ function drawLanyard(dc: Dc): void {
     b.set(11 + lx, y, col);
     b.set(10 + lx, y + 1, col);
     b.set(9 + lx, y + 2, col);
-    b.rect(8 + lx, y + 3, 2, 3, card);
-    b.set(8 + lx, y + 3, shade(col, -0.05));
-    b.set(9 + lx, y + 3, shade(col, -0.05));
+    gem(8 + lx, y + 3);
   }
 }
 

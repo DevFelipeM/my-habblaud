@@ -21,6 +21,13 @@ do meio (0.**3**.0).
 - **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
   Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
   pingue-pongue.
+- **Pokémon andando na rua.** Com a lista `street` no `pack.json`, os carros dão lugar a Pokémon de verdade andando
+  na calçada, com as quatro direções e o passo de cada espécie (Rapidash, Koraidon, Arcanine, Ninetales de Alola,
+  Tauros, Pidgeot e Luxray no pacote atual). Sem pacote, os carros continuam.
+- **Mega evolução e formas regionais.** O gerador entende forma no id (`38.1` = Ninetales de Alola) e o
+  `--mega 250` acrescenta o degrau final das espécies que têm Mega com sprite de overworld (hoje Mega Charizard X e
+  Mega Gallade; Mega Venusaur, Blastoise, Metagross, Salamence, Garchomp, Pidgeot e Charizard Y ainda não têm).
+- **Placa de Centro Pokémon na entrada** e **insígnia de ginásio** no lugar do crachá do subagente.
 - **Ramificação de evolução no gerador.** `--evolve-pick PAI=FILHO` corta as opções de uma espécie: com
   `--evolve-pick 281=475`, a Kirlia evolui só para o Gallade (o pacote ficou com 52 personagens, sem o
   Gardevoir).
