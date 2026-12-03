@@ -21,6 +21,13 @@ do meio (0.**3**.0).
 - **Direção da arte do PMD Collab.** A linha 2 da folha é a direita e a 6 é a esquerda (conferido no Totodile e no
   Froakie): o primeiro pacote saiu com esquerda e direita trocadas, o que aparecia no corredor, nas cadeiras e no
   pingue-pongue.
+- **Portas automáticas.** Cada vão de parede do escritório ganhou duas folhas de vidro com faixa vermelha, que
+  deslizam para os batentes quando alguém chega perto e fecham devagar quando o vão esvazia.
+- **Máquina de cura no balcão da recepção.** Painel escuro com tela e seis encaixes de Poké Ball brilhando, no
+  lugar da área vazia atrás do balcão.
+- **Placa de entrada em estilo Centro Pokémon.** A sinalização da recepção ganhou moldura vermelha e uma Poké Ball
+  à esquerda do quadro, e a placa de parede procedural (usada onde não há arte de sinalização) ficou vermelha com
+  a bola em relevo.
 - **Falas sem emoji de moeda.** As conversas dos agentes e o texto de ajuda trocaram o 🪙 por "moedas" em português,
   com as traduções em inglês, espanhol e francês atualizadas ("{0} coins", "{0} monedas", "{0} pièces").
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙

@@ -691,6 +691,28 @@ export function sink(): BufFurniture {
 
 // ------------------------------------------------------------------ recepção
 
+/**
+ * Máquina de cura: caixa escura com tela e seis encaixes redondos onde as Poké Balls brilham em verde — o balcão de
+ * Centro Pokémon. Desenhada como parte do móvel (fica em cache, como o resto).
+ */
+function healingMachine(b: PixelBuf, x: number, y: number, w: number, h: number): void {
+  // corpo
+  b.rect(x, y, w, h, '#2b3242');
+  b.rect(x, y, w, 1, '#3d465c');
+  b.rect(x, y + h - 1, w, 1, '#1a2030');
+  // tela
+  b.rect(x + 2, y + 2, w - 4, 3, '#173a2c');
+  b.rect(x + 3, y + 3, w - 6, 1, '#38d07a');
+  // bandeja com os encaixes
+  b.rect(x + 2, y + 6, w - 4, h - 7, '#232a38');
+  for (let i = 0; i < 6; i++) {
+    const cx = x + 4 + i * 3;
+    b.set(cx, y + 7, '#e05250');
+    b.set(cx, y + 8, '#f5f1e6');
+    b.set(cx + 1, y + 8, '#38d07a');
+  }
+}
+
 export function receptionDesk(seed: number): BufFurniture {
   const s = floorSheet(3, 1, 16);
   const b = s.buf;
@@ -699,6 +721,8 @@ export function receptionDesk(seed: number): BufFurniture {
   // Área de trabalho (atrás) com monitor de costas e planta.
   topFace(b, 1, -10, 46, 6, M.white);
   monitorBack(b, 8, -15, 13, 7);
+  // Máquina de cura do Centro Pokémon: painel escuro com encaixes de Poké Ball brilhando.
+  healingMachine(b, 23, -17, 22, 9);
   pot(b, 38, -13, 5, 4, M.ceramic);
   foliage(b, 40.5, -16, 3.5, 3, M.leaf, seed + 1);
   // Balcão frontal com faixa de acento.

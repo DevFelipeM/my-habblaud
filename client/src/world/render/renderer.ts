@@ -576,6 +576,8 @@ export class Renderer {
     const rise = Math.round((1 - anim.walls) * 10);
     if (anim.walls < 1) ctx.globalAlpha = anim.walls;
     ctx.drawImage(vis.walls, p.x, p.y - WALL_MARGIN + rise);
+    // Portas automáticas por cima do vão (o vão em si já vem aberto no cache da parede).
+    this.drawDoors(vis, now, rise);
     // itens de parede dinâmicos
     for (const w of vis.wallItems) this.drawWallItem(vis, w, now, hour, rise);
     ctx.globalAlpha = 1;
@@ -585,6 +587,69 @@ export class Renderer {
       this.drawSign(vis, vis.sign, slide);
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Progresso de abertura de cada porta (0 fechada, 1 aberta), por área e vão. */
+  private doorOpen = new Map<string, number>();
+
+  /**
+   * Portas automáticas: duas folhas de vidro com faixa vermelha que se abrem quando alguém chega perto e fecham
+   * devagar quando o vão esvazia. Desenhadas a cada quadro (as paredes ficam em cache).
+   */
+  private drawDoors(vis: AreaVis, now: number, rise: number): void {
+    const { ctx } = this;
+    const dt = this.dt || 1 / 60;
+    for (const w of vis.layout.walls) {
+      if (w.kind === 'cap' || !w.doorways?.length) continue;
+      const altura = w.kind === 'face' ? 2 * TILE : TILE;
+      const topo = w.y - (w.kind === 'face' ? TILE : 0);
+      for (const d of w.doorways) {
+        const chave = `${vis.id}:${w.x}:${d.x}`;
+        const centroX = d.x + d.w / 2;
+        const perto = this.nearPoint(centroX, w.y, TILE * 1.6);
+        const alvo = perto ? 1 : 0;
+        const atual = this.doorOpen.get(chave) ?? 0;
+        const passo = (alvo ? 3.2 : 1.1) * dt;
+        const novo = alvo > atual ? Math.min(alvo, atual + passo) : Math.max(alvo, atual - passo);
+        this.doorOpen.set(chave, novo);
+        const abre = Math.round((d.w / 2) * novo);
+        const alturaFolha = altura - 2;
+        const topoFolha = topo + 2 - rise;
+        const vidro = '#9ec9e4';
+        const moldura = '#3a4256';
+        const vermelho = '#d8453f';
+        // batente (topo do vão)
+        ctx.fillStyle = moldura;
+        ctx.fillRect(d.x - 1, topo - rise, d.w + 2, 2);
+        // folhas: fechadas no meio, abertas encostadas nos batentes
+        for (const lado of [-1, 1] as const) {
+          const largura = Math.max(0, Math.round(d.w / 2 - abre));
+          if (largura <= 0) continue;
+          const x = lado < 0 ? d.x : d.x + d.w - largura;
+          ctx.fillStyle = vidro;
+          ctx.fillRect(x, topoFolha, largura, alturaFolha);
+          // faixa vermelha de Centro Pokémon no alto da folha
+          ctx.fillStyle = vermelho;
+          ctx.fillRect(x, topoFolha, largura, 3);
+          // brilho de vidro do lado interno e aro escuro
+          ctx.fillStyle = '#eef6fb';
+          ctx.fillRect(x + (lado < 0 ? largura - 3 : 2), topoFolha + 4, 1, alturaFolha - 6);
+          ctx.fillStyle = moldura;
+          ctx.fillRect(x, topoFolha, 1, alturaFolha);
+          ctx.fillRect(x + largura - 1, topoFolha, 1, alturaFolha);
+          // puxador
+          ctx.fillStyle = moldura;
+          ctx.fillRect(x + (lado < 0 ? largura - 4 : 3), topoFolha + 5, 1, 4);
+        }
+      }
+    }
+  }
+
+  /** Alguém (agente ou visitante) a menos de `raio` px do ponto? */
+  private nearPoint(x: number, y: number, raio: number): boolean {
+    const perto = (px: number, py: number) => Math.abs(px - x) < raio && Math.abs(py - y) < raio;
+    for (const ch of this.sim.chars.values()) if (!ch.gone && perto(ch.x, ch.y)) return true;
+    return this.sim.visitor ? perto(this.sim.visitor.x, this.sim.visitor.y) : false;
   }
 
   private drawWallItem(vis: AreaVis, w: WallVis, now: number, hour: number, rise: number): void {
@@ -681,16 +746,38 @@ export class Renderer {
     const { ctx } = this;
     if (!vis.room && this.assets?.signage && vis.id === 'core:recepcao') {
       const a = this.assets.signage;
-      const maxW = 5 * TILE;
       const maxH = 24;
       // escala inteira (pixels nítidos) sempre que couber
-      const fit = Math.min(maxW / a.w, maxH / a.h);
+      const fit = Math.min((5 * TILE) / a.w, maxH / a.h);
       const k = fit >= 1 ? Math.floor(fit) : fit;
       const dw = Math.round(a.w * k);
       const dh = Math.round(a.h * k);
+      // A arte de sinalização do escritório ganha a moldura de Centro Pokémon: aro vermelho e Poké Ball à esquerda.
+      const aro = 3;
+      const bola = dh;
+      const totalW = dw + bola + aro * 2;
+      const x0 = Math.round(w.cx - totalW / 2);
+      const y0 = Math.round(w.baseY - 8 - dh) + slide;
       ctx.save();
       ctx.imageSmoothingEnabled = k < 1;
-      ctx.drawImage(a.img, Math.round(w.cx - dw / 2), Math.round(w.baseY - 8 - dh) + slide, dw, dh);
+      ctx.fillStyle = '#c8403a';
+      ctx.fillRect(x0, y0 - aro, totalW, dh + aro * 2);
+      ctx.fillStyle = '#8f2b27';
+      ctx.fillRect(x0, y0 + dh + aro - 1, totalW, 1);
+      ctx.drawImage(a.img, x0 + bola + aro, y0, dw, dh);
+      // Poké Ball no quadro à esquerda
+      const bx = x0 + aro;
+      const by = y0 + Math.round((dh - bola) / 2);
+      ctx.fillStyle = '#141b30';
+      ctx.fillRect(bx, by, bola, bola);
+      ctx.fillStyle = '#e05250';
+      ctx.fillRect(bx + 1, by + 1, bola - 2, Math.max(1, Math.floor(bola / 2) - 1));
+      ctx.fillStyle = '#f5f1e6';
+      ctx.fillRect(bx + 1, by + Math.floor(bola / 2) + 1, bola - 2, Math.max(1, Math.floor(bola / 2) - 2));
+      ctx.fillStyle = '#141b30';
+      ctx.fillRect(bx + 1, by + Math.floor(bola / 2), bola - 2, 1);
+      ctx.fillStyle = '#f7f3e8';
+      ctx.fillRect(bx + Math.floor(bola / 2), by + Math.floor(bola / 2), 2, 1);
       ctx.restore();
       return;
     }

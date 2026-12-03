@@ -323,6 +323,10 @@ export function doorFrame(): BufFurniture {
   return { base: s };
 }
 
+/**
+ * Placa de parede no estilo de Centro Pokémon: moldura vermelha, painel claro, Poké Ball à esquerda e o nome da área
+ * ao lado (a área de texto fica em `rects.sign`).
+ */
 export function sign(): BufFurniture {
   const s = wallSheet(3);
   const b = s.buf;
@@ -330,13 +334,22 @@ export function sign(): BufFurniture {
   const y = -28;
   const w = 42;
   const h = 11;
-  const fr = ramp('#3a4256', 0.07);
+  const fr = ramp('#c8403a', 0.07);
   b.rect(x, y, w, h, fr.base);
   b.hline(x, x + w - 1, y, fr.lt);
   b.hline(x, x + w - 1, y + h - 1, fr.dd);
   b.rect(x + 1, y + 1, w - 2, h - 2, '#f7f3e8');
   b.hline(x + 1, x + w - 2, y + 1, '#ffffff');
   b.hline(x + 1, x + w - 2, y + h - 2, '#e6e0cf');
+  // Poké Ball emblema, à esquerda do painel.
+  const bx = x + 3;
+  const by = y + 2;
+  b.rect(bx, by, 8, 7, '#141b30');
+  b.rect(bx + 1, by + 1, 6, 2, '#e05250');
+  b.rect(bx + 1, by + 4, 6, 2, '#f5f1e6');
+  b.rect(bx + 1, by + 3, 6, 1, '#141b30');
+  b.set(bx + 3, by + 3, '#f7f3e8');
+  b.set(bx + 4, by + 3, '#f7f3e8');
   // Parafusos.
   b.set(x + 2, y + 2, '#b9c0ca');
   b.set(x + w - 3, y + 2, '#b9c0ca');
@@ -344,7 +357,7 @@ export function sign(): BufFurniture {
   b.set(x + w - 3, y + h - 3, '#b9c0ca');
   b.outline();
   wallShadow(b, x - 1, y - 1, w + 2, h + 2);
-  s.rects = { sign: rectAt(s, x + 4, y + 2, w - 8, h - 4) };
+  s.rects = { sign: rectAt(s, x + 13, y + 2, w - 17, h - 4) };
   return { base: s };
 }
 
