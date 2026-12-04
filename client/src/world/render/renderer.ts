@@ -2,7 +2,7 @@
 // ordenadas por profundidade -> luz/escuridão -> ícones. A passada em espaço de tela (texto
 // nítido) fica em overlay.ts.
 import { TILE, type ArtModule, type CharacterFrameRequest, type IconName, type ScreenMode, type Sprite } from '../../art/api';
-import { skinWalkInfo, skinWalkSprite, streetCharacters } from '../../art/skins';
+import { furnitureSprite, skinWalkInfo, skinWalkSprite, streetCharacters } from '../../art/skins';
 import { propSprite as skinPropSprite } from '../../art/skins';
 import type { SeasonalTheme, WorldOptions } from '../api';
 import type { WorldAssets } from '../assets';
@@ -856,9 +856,11 @@ export class Renderer {
   private drawFurniture(f: FurnVis, area: AreaVis, scale: number, front: boolean, now: number): void {
     const { ctx } = this;
     const state = this.furnState(f, now);
-    const fs = furnitureSprites(this.art, f, state);
+    // Móvel do pacote de sprites ("plant_small:oddish"): a imagem entra no lugar do desenho por código.
+    const doPacote = front ? null : furnitureSprite(f.kind, f.variant);
+    const fs = doPacote ? { base: doPacote } : furnitureSprites(this.art, f, state);
     if (!fs) return;
-    const s = front ? fs.front : seasonalFurniture(this.theme, f.kind, area.layout, f.seed, f.variant) ?? fs.base;
+    const s = doPacote ?? (front ? fs.front : seasonalFurniture(this.theme, f.kind, area.layout, f.seed, f.variant) ?? fs.base);
     if (!s) return;
     const dx = Math.round(f.ax - s.ax);
     const dy = Math.round(f.ay - s.ay);

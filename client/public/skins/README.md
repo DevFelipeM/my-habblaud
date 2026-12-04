@@ -90,6 +90,12 @@ Cenário:
   como ele aparece nos jogos — assim as bordas emendam. Cada item é `{ "file", "frameW", "frameH", "anchor", "scale" }`,
   com caminho relativo dentro de `skins/`. Sem a entrada, o prop continua sendo desenhado por código.
 
+Móveis:
+
+- `furniture` troca um móvel desenhado por código por uma imagem, na chave `kind:variant` (ex.: `plant_small:oddish`).
+  Hoje o pacote traz `plant_small:oddish` e `plant_tall:sudowoodo`, com o sprite do PMD Collab dentro de um vaso de
+  terracota. Sem a entrada, o móvel segue procedural.
+
 Rua:
 
 - `street` lista os personagens que aparecem andando na rua em frente ao prédio, no lugar dos carros. São bicho

@@ -63,6 +63,8 @@ export interface SkinPack {
   street: string[];
   /** Cenário: nome do prop ("grass", "tree"...) → imagem, no lugar do desenho por código. */
   props: Record<string, SkinProp>;
+  /** Móveis: "kind:variant" ("plant_small:oddish") → imagem, no lugar do móvel desenhado por código. */
+  furniture: Record<string, SkinProp>;
 }
 
 export interface ResolvedFrame {
@@ -206,7 +208,30 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
       props[kind] = { file: v.file, frameW: v.frameW, frameH: v.frameH, anchor: ancora, scale: escala };
     }
   }
-  return { pack: { characters, assign, poses, evolve, street, props }, problems };
+  const furniture: Record<string, SkinProp> = {};
+  if (isObj(raw.furniture)) {
+    for (const [chave, v] of Object.entries(raw.furniture)) {
+      if (!chave.includes(':')) {
+        problems.push(`furniture.${chave}: use "kind:variant" (ex.: plant_small:oddish)`);
+        continue;
+      }
+      if (!isObj(v) || typeof v.file !== 'string' || !v.file || !posInt(v.frameW) || !posInt(v.frameH)) {
+        problems.push(`furniture.${chave}: precisa de "file", "frameW" e "frameH"`);
+        continue;
+      }
+      if (v.file.includes('..') || v.file.startsWith('/') || v.file.includes(':')) {
+        problems.push(`furniture.${chave}: "file" deve ser um caminho relativo dentro de skins/`);
+        continue;
+      }
+      const escala = parseScale(v.scale);
+      const ancora: [number, number] =
+        Array.isArray(v.anchor) && v.anchor.length === 2 && v.anchor.every((n) => typeof n === 'number')
+          ? [v.anchor[0] as number, v.anchor[1] as number]
+          : [v.frameW / 2, v.frameH - 1];
+      furniture[chave] = { file: v.file, frameW: v.frameW, frameH: v.frameH, anchor: ancora, scale: escala };
+    }
+  }
+  return { pack: { characters, assign, poses, evolve, street, props, furniture }, problems };
 }
 
 function parseAnim(a: Record<string, unknown> | null, where: string, problems: string[]): SkinAnim | null {
@@ -310,6 +335,33 @@ export function propSprite(kind: string): Sprite | null {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     sprite = { canvas, ax: Math.round(def.anchor[0] * k), ay: Math.round(def.anchor[1] * k) };
     spriteCache.set(chave, sprite);
+  }
+  return sprite;
+}
+
+/**
+ * Móvel do pacote: "kind:variant" (ex.: `plant_small:oddish`). Quando existe, o renderer desenha esta imagem no lugar
+ * do móvel desenhado por código. Sem entrada, devolve null e o móvel segue procedural.
+ */
+export function furnitureSprite(kind: string, variant: string | undefined): Sprite | null {
+  if (!loaded) return null;
+  const chave = `${kind}:${variant ?? ''}`;
+  const def = loaded.pack.furniture[chave];
+  const img = def ? loaded.images.get(def.file) : undefined;
+  if (!def || !img) return null;
+  const ck = `furn:${chave}:${def.scale}`;
+  let sprite = spriteCache.get(ck);
+  if (!sprite) {
+    const k = def.scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(def.frameW * k));
+    canvas.height = Math.max(1, Math.round(def.frameH * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    sprite = { canvas, ax: Math.round(def.anchor[0] * k), ay: Math.round(def.anchor[1] * k) };
+    spriteCache.set(ck, sprite);
   }
   return sprite;
 }
@@ -533,6 +585,7 @@ async function loadPack(base: string): Promise<boolean> {
   const files = new Set([
     ...pack.characters.flatMap((c) => Object.values(c.anims).map((a) => a.file)),
     ...Object.values(pack.props).map((p) => p.file),
+    ...Object.values(pack.furniture).map((f) => f.file),
   ]);
   const images = new Map<string, CanvasImageSource>();
   await Promise.all(

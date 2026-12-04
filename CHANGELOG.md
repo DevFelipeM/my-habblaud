@@ -39,6 +39,9 @@ do meio (0.**3**.0).
 - **Enquadramento centrado de novo.** As margens da câmera e da visão geral voltaram a ser simétricas: o prédio fica no
   centro, com a vila aparecendo à esquerda. Antes eu tinha puxado só o lado esquerdo para caber a loja, e o escritório
   saiu do centro.
+- **Móveis também podem vir do pacote.** Nova seção `furniture` no `pack.json`, na chave `kind:variant`: o Oddish e o
+  Sudowoodo podem ser desenhados pelo sprite do PMD Collab em vez do código, dentro de um vaso de terracota. Com as
+  duas entradas no pacote o jogo usa o sprite; sem elas, volta ao desenho por código, então dá para comparar.
 - **Sudowoodo no lugar das plantas altas.** Todas as plantas de vaso grandes do escritório (recepção, salas de
   projeto, copa, banheiros, lounge e corredor) passaram a ser um Sudowoodo dormindo em pé no vaso: tronco marrom,
   tufos de folhas na cabeça e nas mãos, olhinhos e boca.
