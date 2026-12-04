@@ -113,8 +113,8 @@ export function layoutExterior(cols: number): ExteriorLayout {
     capim(tx, ty, cw, ch);
   }
   // Vizinhança: Centro Pokémon à esquerda, loja à direita, na grama dos lados do prédio.
-  const centroX = px(-11);
-  const lojaX = px(w + 11);
+  const centroX = px(-7);
+  const lojaX = px(w + 7);
   const predioY = px(9);
   props.push({ kind: 'pokecenter', x: centroX, y: predioY, seed: 1 });
   props.push({ kind: 'mart', x: lojaX, y: predioY, seed: 2 });
