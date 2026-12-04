@@ -1208,7 +1208,19 @@ export class Renderer {
     // Cenário do pacote: se ele trouxer a arte do prop (props.grass, props.tree, props.pine), ela entra no lugar do
     // desenho por código.
     const nomeDoProp =
-      prop.kind === 'bush' ? 'grass' : prop.kind === 'tree' ? 'tree' : prop.kind === 'pine' ? 'pine' : prop.kind === 'berrytree' ? 'berry' : null;
+      prop.kind === 'bush'
+        ? 'grass'
+        : prop.kind === 'tree'
+          ? 'tree'
+          : prop.kind === 'pine'
+            ? 'pine'
+            : prop.kind === 'berrytree'
+              ? 'berry'
+              : prop.kind === 'pokecenter'
+                ? 'pokecenter'
+                : prop.kind === 'mart'
+                  ? 'mart'
+                  : null;
     const doPacote = nomeDoProp ? skinPropSprite(nomeDoProp) : null;
     const s = doPacote ?? propSprite(prop);
     if (alpha < 1) this.ctx.globalAlpha = alpha;
