@@ -36,6 +36,12 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Enquadramento centrado de novo.** As margens da câmera e da visão geral voltaram a ser simétricas: o prédio fica no
+  centro, com a vila aparecendo à esquerda. Antes eu tinha puxado só o lado esquerdo para caber a loja, e o escritório
+  saiu do centro.
+- **Sudowoodo no lugar das plantas altas.** Todas as plantas de vaso grandes do escritório (recepção, salas de
+  projeto, copa, banheiros, lounge e corredor) passaram a ser um Sudowoodo dormindo em pé no vaso: tronco marrom,
+  tufos de folhas na cabeça e nas mãos, olhinhos e boca.
 - **Centro Pokémon assentado na calçada.** A imagem dele vinha com 45 linhas transparentes sobrando embaixo, então o
   ponto de apoio apontava para o vazio e o prédio flutuava acima da calçada. Cortei as duas imagens (Centro e loja)
   no conteúdo e acertei a âncora: agora os dois pousam na estrada.

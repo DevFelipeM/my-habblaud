@@ -491,6 +491,34 @@ export function plantSmall(variant: string | undefined, seed: number): BufFurnit
     petals.forEach(([x1, y1, x0, y0], i) => leafBlade(b, x0, y0 + 2, x1, y1, 3, i < 2 ? ramp(g.dk, 0.08) : g, true));
     b.set(8, 5, g.hi);
     b.set(7, 6, g.lt);
+  } else if (v === 'oddish') {
+    // Vaso com um Oddish dormindo: corpo roxo-azulado dentro do vaso, folhas verdes na cabeça e olhinhos fechados.
+    pot(b, 4, 9, 9, 8, M.terracotta);
+    b.rect(5, 9, 7, 1, '#5b4636');
+    const corpo = ramp('#6f5fa8', 0.12);
+    const linhas: [number, number][] = [
+      [3, 2],
+      [4, 3],
+      [5, 4],
+      [6, 4],
+      [7, 4],
+      [8, 3],
+    ];
+    for (const [y, meia] of linhas) b.rect(8 - meia, y, meia * 2 + 1, 1, corpo.base);
+    // sombra da barriga e brilho no alto
+    b.hline(6, 10, 8, corpo.dk);
+    b.set(6, 4, corpo.lt);
+    b.set(6, 5, corpo.hi);
+    b.set(9, 5, corpo.dk);
+    // olhos fechados (dormindo)
+    b.hline(5, 6, 6, '#2b2242');
+    b.hline(9, 10, 6, '#2b2242');
+    // boquinha
+    b.set(8, 7, '#2b2242');
+    // folhas na cabeça
+    const g = ramp('#4f9a53', 0.1);
+    for (const [x1, y1] of [[3, 0], [13, 0], [6, -1], [10, -1]] as const) leafBlade(b, 8, 3, x1, y1, 2.4, g, x1 < 8);
+    b.set(8, 2, g.hi);
   } else if (v === 'flower') {
     pot(b, 4, 9, 8, 7, M.terracotta);
     b.rect(5, 9, 6, 1, '#5b4636');
@@ -546,6 +574,35 @@ export function plantTall(variant: string | undefined, seed: number): BufFurnitu
     foliage(b, 4, -6.5, 3.6, 2.2, M.leafDark, seed + 3);
     foliage(b, 12.5, -7.5, 3.2, 2, M.leafDark, seed + 4);
     foliage(b, 8.5, -10.5, 4, 2.4, M.leaf, seed + 5);
+  } else if (v === 'sudowoodo') {
+    // Sudowoodo no vaso: tronco marrom com braços, tufos de folhas na cabeça e nas mãos, e os olhinhos.
+    pot(b, 3, 6, 11, 10, M.terracotta);
+    b.rect(4, 6, 9, 1, '#5b4636');
+    const tr = ramp('#8a6a44', 0.09);
+    const trDk = ramp('#6b4f31', 0.08);
+    // corpo (tronco) afinando para cima
+    for (let y = -14; y < 6; y++) {
+      const meia = y > 2 ? 4 : y > -6 ? 3 : 2;
+      b.rect(9 - meia, y, meia * 2 + 1, 1, y % 3 === 0 ? trDk.base : tr.base);
+    }
+    b.vline(6, -12, 17, trDk.dk);
+    b.vline(12, -12, 17, tr.lt);
+    // braços
+    b.rect(2, -6, 4, 2, tr.base);
+    b.rect(3, -8, 2, 2, tr.base);
+    b.rect(13, -8, 4, 2, tr.base);
+    b.rect(14, -10, 2, 2, tr.base);
+    // tufos de folhas (cabeça e mãos)
+    foliage(b, 9, -16, 4.4, 2.6, M.leaf, seed + 1);
+    foliage(b, 3.5, -10, 2.6, 1.8, M.leafDark, seed + 2);
+    foliage(b, 15, -12, 2.6, 1.8, M.leafDark, seed + 3);
+    // olhos
+    b.rect(6, -6, 2, 2, '#f7f3e8');
+    b.rect(11, -6, 2, 2, '#f7f3e8');
+    b.set(7, -5, '#2b2242');
+    b.set(11, -5, '#2b2242');
+    // boca
+    b.hline(8, 10, -3, '#4a3222');
   } else if (v === 'palm') {
     pot(b, 3, 6, 10, 10, M.ceramic);
     b.rect(4, 6, 8, 1, '#5b4636');

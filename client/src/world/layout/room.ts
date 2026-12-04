@@ -22,8 +22,8 @@ export interface RoomInput {
   seed: number;
 }
 
-const PLANTS_TALL = ['palm', 'ficus', 'monstera', 'bonsai'] as const;
-const PLANTS_SMALL = ['fern', 'succulent', 'flower'] as const;
+const PLANTS_TALL = ['sudowoodo'] as const;
+const PLANTS_SMALL = ['fern', 'succulent', 'flower', 'oddish'] as const;
 const POSTERS = ['code', 'coffee', 'rocket', 'cat', 'bug', 'ship_it'] as const;
 const BEANBAGS = ['red', 'blue', 'yellow', 'green'] as const;
 

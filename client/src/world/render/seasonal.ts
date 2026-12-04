@@ -26,8 +26,16 @@ export function seasonalCostume(theme: SeasonalTheme, seed: number): CharacterFr
 }
 
 /** Reutiliza footprints de plantas: nenhuma nova colisão ou mudança de caminhos. */
-export function seasonalFurniture(theme: SeasonalTheme, kind: FurnitureKind, area: AreaLayout, seed: number): Sprite | null {
+export function seasonalFurniture(
+  theme: SeasonalTheme,
+  kind: FurnitureKind,
+  area: AreaLayout,
+  seed: number,
+  variant?: string,
+): Sprite | null {
   if (theme === 'none' || area.kind === 'restroom') return null;
+  // O vaso com Oddish não vira presente nem abóbora: é o bicho dormindo, não decoração de época.
+  if (variant === 'oddish') return null;
   if (kind === 'plant_tall') {
     const first = area.furniture.find((f) => f.kind === 'plant_tall');
     if (!first || hash32(first.id) !== seed) return null;
