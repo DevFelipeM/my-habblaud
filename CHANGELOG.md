@@ -36,6 +36,9 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Vila à esquerda, com estradinha.** A loja e o Centro Pokémon passaram para a grama da esquerda, na altura da
+  entrada do escritório, com a loja à esquerda do Centro (como no desenho), e uma calçada liga a porta da recepção
+  aos dois prédios, passando na frente deles. Nada de árvore em cima da estrada.
 - **Vizinhos com sprite de verdade.** O Centro Pokémon e a loja deixaram o desenho por código e passaram a usar
   arte de fangame (`props.pokecenter` e `props.mart`): telhado vermelho de dois andares para o Centro, azul com a
   placa "MART" para a loja. O sombreado que vinha embutido na imagem do Centro foi recortado para o prédio assentar

@@ -112,17 +112,24 @@ export function layoutExterior(cols: number): ExteriorLayout {
   ] as const) {
     capim(tx, ty, cw, ch);
   }
-  // Vizinhança: Centro Pokémon à esquerda, loja à direita, na grama dos lados do prédio.
-  const centroX = px(-7);
-  const lojaX = px(w + 7);
-  const predioY = px(9);
+  // Vizinhança: loja e Centro Pokémon na grama da esquerda, alinhados com a entrada do escritório.
+  const centroX = px(-8);
+  const lojaX = px(-16);
+  const predioY = px(CORRIDOR_Y + 2);
   props.push({ kind: 'pokecenter', x: centroX, y: predioY, seed: 1 });
   props.push({ kind: 'mart', x: lojaX, y: predioY, seed: 2 });
+  // Estradinha cimentada da entrada até os dois prédios, passando na frente deles.
+  floors.push({ kind: 'sidewalk', x: px(-19), y: px(CORRIDOR_Y + 3), w: px(17), h: px(2), seed: 21 });
+  for (const cx of [centroX, lojaX]) {
+    floors.push({ kind: 'sidewalk', x: cx - px(1), y: px(CORRIDOR_Y + 2), w: px(2), h: px(1), seed: 22 });
+  }
   // Nada de árvore em cima dos prédios: um retângulo de folga em volta de cada um.
   const longe = (p: ExteriorProp) =>
     !(
-      (Math.abs(p.x - centroX) < TILE * 6 && Math.abs(p.y - predioY) < TILE * 6) ||
-      (Math.abs(p.x - lojaX) < TILE * 6 && Math.abs(p.y - predioY) < TILE * 6)
+      (Math.abs(p.x - centroX) < TILE * 5 && Math.abs(p.y - predioY) < TILE * 5) ||
+      (Math.abs(p.x - lojaX) < TILE * 5 && Math.abs(p.y - predioY) < TILE * 5) ||
+      // nada em cima da estradinha
+      (p.y > px(CORRIDOR_Y + 2) - TILE && p.y < px(CORRIDOR_Y + 6) && p.x < px(0) && p.x > px(-20))
     );
   for (let i = props.length - 1; i >= 0; i--) {
     const p = props[i];

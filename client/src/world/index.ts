@@ -105,8 +105,8 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
 
   const updateBounds = () => {
     const b = buildingRect();
-    // Margem lateral maior: é onde ficam os vizinhos (Centro Pokémon e loja) do lado de fora.
-    camera.bounds = { x: b.x - 16 * TILE, y: b.y - 6 * TILE, w: b.w + 32 * TILE, h: b.h + 18 * TILE };
+    // Margem maior à esquerda, onde ficam a loja e o Centro Pokémon, com a estradinha da entrada.
+    camera.bounds = { x: b.x - 22 * TILE, y: b.y - 6 * TILE, w: b.w + 28 * TILE, h: b.h + 18 * TILE };
     const fit = camera.fitZoom(b, 16);
     camera.minZoom = Math.min(1, Math.max(0.25, fit));
     camera.clamp();
@@ -115,8 +115,7 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
   /** Enquadramento de visão geral: inclui a vizinhança (Centro Pokémon e loja) dos lados do prédio. */
   const overviewRect = () => {
     const b = buildingRect();
-    const sobra = 13 * TILE;
-    return { x: b.x - sobra, y: b.y, w: b.w + sobra * 2, h: b.h };
+    return { x: b.x - 21 * TILE, y: b.y, w: b.w + 26 * TILE, h: b.h };
   };
 
   const overviewTarget = () => {
