@@ -389,8 +389,94 @@ function totemSprite(): PropSprite {
   return { canvas: c, ax: 7, ay: 32 };
 }
 
+
+/**
+ * Prédio vizinho no estilo dos jogos: telhado de quatro águas colorido (vermelho do Centro Pokémon, azul da loja),
+ * fachada clara, porta e a placa com a Poké Ball. Desenhado por código, como o resto do cenário externo.
+ */
+function buildingSprite(tipo: 'pokecenter' | 'mart'): PropSprite {
+  const L = 88;
+  const A = 76;
+  const [c, ctx] = makeCanvas(L, A);
+  shadowEllipse(ctx, L / 2, A - 3, 34, 4, 0.24);
+  const centro = tipo === 'pokecenter';
+  const telha = centro ? ['#d8453f', '#a82b27', '#f28b84'] : ['#3f6fd8', '#27509e', '#7fa5f0'];
+  const parede = '#f2efe6';
+  const paredeDk = '#d9d4c6';
+  const porta = '#4a3222';
+
+  // fachada
+  ctx.fillStyle = parede;
+  ctx.fillRect(10, 34, L - 20, A - 40);
+  ctx.fillStyle = paredeDk;
+  ctx.fillRect(10, A - 8, L - 20, 2);
+  ctx.fillStyle = '#c9c3b4';
+  ctx.fillRect(10, 34, 2, A - 40);
+  ctx.fillRect(L - 12, 34, 2, A - 40);
+
+  // telhado de quatro águas
+  const alturaTelhado = 30;
+  for (let y = 0; y < alturaTelhado; y++) {
+    const meia = 10 + Math.round((L / 2 - 10) * (y / alturaTelhado));
+    const cor = y === 0 ? telha[2] : y < 4 ? telha[0] : telha[0];
+    ctx.fillStyle = cor;
+    ctx.fillRect(L / 2 - meia, 6 + y, meia * 2, 1);
+    ctx.fillStyle = telha[1];
+    ctx.fillRect(L / 2 - meia, 6 + y, 2, 1);
+    ctx.fillRect(L / 2 + meia - 2, 6 + y, 2, 1);
+    if (y > 0 && y % 5 === 0) {
+      ctx.fillStyle = telha[1];
+      ctx.fillRect(L / 2 - meia + 2, 6 + y, meia * 2 - 4, 1);
+    }
+  }
+  // beiral
+  ctx.fillStyle = '#3a4152';
+  ctx.fillRect(6, 6 + alturaTelhado, L - 12, 2);
+
+  // placa com a Poké Ball
+  ctx.fillStyle = '#f7f3e8';
+  ctx.fillRect(30, 24, 28, 9);
+  ctx.fillStyle = '#141b30';
+  ctx.fillRect(31, 25, 4, 7);
+  ctx.fillStyle = centro ? '#e05250' : '#3f6fd8';
+  ctx.fillRect(32, 26, 2, 2);
+  ctx.fillStyle = '#f5f1e6';
+  ctx.fillRect(32, 29, 2, 2);
+  ctx.fillStyle = '#141b30';
+  ctx.fillRect(31, 28, 4, 1);
+  ctx.fillStyle = '#6b7280';
+  ctx.fillRect(37, 26, 19, 1);
+  ctx.fillRect(37, 29, 13, 1);
+
+  // porta central
+  ctx.fillStyle = '#8d8578';
+  ctx.fillRect(36, A - 26, 16, 22);
+  ctx.fillStyle = porta;
+  ctx.fillRect(38, A - 24, 12, 20);
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fillRect(47, A - 16, 2, 2);
+
+  // janelas
+  for (const wx of [18, L - 30]) {
+    ctx.fillStyle = '#8d8578';
+    ctx.fillRect(wx, A - 24, 12, 10);
+    ctx.fillStyle = '#bfe0f2';
+    ctx.fillRect(wx + 1, A - 23, 10, 8);
+    ctx.fillStyle = '#eef6fb';
+    ctx.fillRect(wx + 2, A - 22, 3, 2);
+  }
+
+  // calçadinha na frente
+  ctx.fillStyle = '#cfcac0';
+  ctx.fillRect(8, A - 5, L - 16, 4);
+  return { canvas: c, ax: L / 2, ay: A - 4 };
+}
+
 export function propSprite(prop: ExteriorProp): PropSprite {
-  const key = prop.kind === 'lamp' || prop.kind === 'bench' || prop.kind === 'totem' ? prop.kind : `${prop.kind}:${prop.seed % 7}`;
+  const key =
+    prop.kind === 'lamp' || prop.kind === 'bench' || prop.kind === 'totem' || prop.kind === 'pokecenter' || prop.kind === 'mart'
+      ? prop.kind
+      : `${prop.kind}:${prop.seed % 7}`;
   let s = cache.get(key);
   if (s) return s;
   switch (prop.kind) {
@@ -402,6 +488,12 @@ export function propSprite(prop: ExteriorProp): PropSprite {
       break;
     case 'berrytree':
       s = treeSprite(prop.seed % 7);
+      break;
+    case 'pokecenter':
+      s = buildingSprite('pokecenter');
+      break;
+    case 'mart':
+      s = buildingSprite('mart');
       break;
     case 'bush':
       s = bushSprite(prop.seed % 7);

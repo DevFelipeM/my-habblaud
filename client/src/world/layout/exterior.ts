@@ -112,6 +112,23 @@ export function layoutExterior(cols: number): ExteriorLayout {
   ] as const) {
     capim(tx, ty, cw, ch);
   }
+  // Vizinhança: Centro Pokémon à esquerda, loja à direita, na grama dos lados do prédio.
+  const centroX = px(-11);
+  const lojaX = px(w + 11);
+  const predioY = px(9);
+  props.push({ kind: 'pokecenter', x: centroX, y: predioY, seed: 1 });
+  props.push({ kind: 'mart', x: lojaX, y: predioY, seed: 2 });
+  // Nada de árvore em cima dos prédios: um retângulo de folga em volta de cada um.
+  const longe = (p: ExteriorProp) =>
+    !(
+      (Math.abs(p.x - centroX) < TILE * 6 && Math.abs(p.y - predioY) < TILE * 6) ||
+      (Math.abs(p.x - lojaX) < TILE * 6 && Math.abs(p.y - predioY) < TILE * 6)
+    );
+  for (let i = props.length - 1; i >= 0; i--) {
+    const p = props[i];
+    if ((p.kind === 'tree' || p.kind === 'pine' || p.kind === 'berrytree' || p.kind === 'bush') && !longe(p)) props.splice(i, 1);
+  }
+
   props.push({ kind: 'bench', x: px(-4), y: px(CORRIDOR_Y + 3) + 6, seed: 1 });
   // totem com a marca na entrada principal (oeste)
   props.push({ kind: 'totem', x: px(-3) + 6, y: px(CORRIDOR_Y + 1), seed: 2 });

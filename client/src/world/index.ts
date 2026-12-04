@@ -105,7 +105,8 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
 
   const updateBounds = () => {
     const b = buildingRect();
-    camera.bounds = { x: b.x - 7 * TILE, y: b.y - 6 * TILE, w: b.w + 14 * TILE, h: b.h + 18 * TILE };
+    // Margem lateral maior: é onde ficam os vizinhos (Centro Pokémon e loja) do lado de fora.
+    camera.bounds = { x: b.x - 16 * TILE, y: b.y - 6 * TILE, w: b.w + 32 * TILE, h: b.h + 18 * TILE };
     const fit = camera.fitZoom(b, 16);
     camera.minZoom = Math.min(1, Math.max(0.25, fit));
     camera.clamp();

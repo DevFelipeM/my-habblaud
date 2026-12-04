@@ -36,6 +36,9 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Vizinhos: Centro Pokémon e loja.** O escritório ganhou dois prédios dos lados, desenhados por código no estilo dos
+  jogos: à esquerda o Centro Pokémon de telhado vermelho e, à direita, a loja de telhado azul, cada um com placa e
+  Poké Ball, porta, janelas e calçadinha. A margem lateral da câmera aumentou para a vizinhança caber no enquadramento.
 - **Chão do quintal com a grama do jogo.** O piso externo deixou de ser desenhado por código: o pacote traz
   `props.ground` (32x32, base verde do jogo com os detalhezinhos de grama) e a camada base repete a imagem alinhada
   à grade. As árvores também ficaram no traço do jogo, com copa escura, e a árvore de frutas virou um tipo próprio
