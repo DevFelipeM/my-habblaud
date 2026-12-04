@@ -36,6 +36,10 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Chão do quintal com a grama do jogo.** O piso externo deixou de ser desenhado por código: o pacote traz
+  `props.ground` (32x32, base verde do jogo com os detalhezinhos de grama) e a camada base repete a imagem alinhada
+  à grade. As árvores também ficaram no traço do jogo, com copa escura, e a árvore de frutas virou um tipo próprio
+  (`berrytree`), que aparece em parte das fileiras.
 - **Capim em moitas, como nos jogos, e árvores do jogo.** O capim alto deixou de ser tufo solto: agora vem em blocos
   contíguos de 2 a 5 tiles alinhados à grade (o padrão do Pokémon), então o desenho emenda sem costura. E as
   árvores e os pinheiros passaram a usar a arte do jogo: a árvore de frutas (`berrytree_cheri`) e o pinheiro do

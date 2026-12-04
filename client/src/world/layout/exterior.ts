@@ -61,7 +61,9 @@ export function layoutExterior(cols: number): ExteriorLayout {
 
   // árvores ao norte (fileira com variação) e a oeste/leste
   for (let x = bounds.x + 1; x < bounds.x + bounds.w - 1; x += 4 + Math.floor(rng() * 3)) {
-    props.push({ kind: rng() < 0.25 ? 'pine' : 'tree', x: px(x) + Math.floor(rng() * 8), y: px(-3) - Math.floor(rng() * 20), seed: Math.floor(rng() * 1e9) });
+    const sorte = rng();
+    const kind = sorte < 0.22 ? 'pine' : sorte < 0.34 ? 'berrytree' : 'tree';
+    props.push({ kind, x: px(x) + Math.floor(rng() * 8), y: px(-3) - Math.floor(rng() * 20), seed: Math.floor(rng() * 1e9) });
   }
   // bosque ao norte: fileiras irregulares cada vez mais esparsas
   for (const [row, gap] of [

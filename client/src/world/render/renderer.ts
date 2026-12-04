@@ -191,7 +191,7 @@ export class Renderer {
     const ctx = c.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     ctx.translate(-this.baseX, -this.baseY);
-    paintShell(this.art, ctx, this.exterior.floors, []);
+    paintShell(this.art, ctx, this.exterior.floors, [], skinPropSprite('ground')?.canvas ?? null);
     // faixas da rua
     const ly = this.exterior.streetY + Math.round(this.exterior.streetH / 2) - 1;
     ctx.fillStyle = 'rgba(255,236,170,0.75)';
@@ -1207,7 +1207,8 @@ export class Renderer {
     }
     // Cenário do pacote: se ele trouxer a arte do prop (props.grass, props.tree, props.pine), ela entra no lugar do
     // desenho por código.
-    const nomeDoProp = prop.kind === 'bush' ? 'grass' : prop.kind === 'tree' ? 'tree' : prop.kind === 'pine' ? 'pine' : null;
+    const nomeDoProp =
+      prop.kind === 'bush' ? 'grass' : prop.kind === 'tree' ? 'tree' : prop.kind === 'pine' ? 'pine' : prop.kind === 'berrytree' ? 'berry' : null;
     const doPacote = nomeDoProp ? skinPropSprite(nomeDoProp) : null;
     const s = doPacote ?? propSprite(prop);
     if (alpha < 1) this.ctx.globalAlpha = alpha;

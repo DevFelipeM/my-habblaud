@@ -289,9 +289,29 @@ export function toWallVis(it: WallItemPlacement, areaId: string): WallVis {
 }
 
 /** Desenha paredes e piso de um conjunto de segmentos/pisos num contexto já transformado (camada base). */
-export function paintShell(art: ArtModule, ctx: CanvasRenderingContext2D, floors: AreaLayout['floors'], walls: WallSegment[]): void {
+/**
+ * Pinta piso e paredes de uma casca. `groundTile`, quando vem do pacote de sprites, substitui o capim desenhado por
+ * código: a imagem é repetida alinhada à grade do mundo.
+ */
+export function paintShell(
+  art: ArtModule,
+  ctx: CanvasRenderingContext2D,
+  floors: AreaLayout['floors'],
+  walls: WallSegment[],
+  groundTile?: CanvasImageSource | null,
+): void {
   for (const f of floors) {
     try {
+      if (f.kind === 'grass' && groundTile) {
+        // Piso do pacote: repete a imagem alinhada à grade, em vez do capim desenhado por código.
+        const lado = 32;
+        const x0 = Math.floor(f.x / lado) * lado;
+        const y0 = Math.floor(f.y / lado) * lado;
+        const x1 = f.x + f.w;
+        const y1 = f.y + f.h;
+        for (let y = y0; y < y1; y += lado) for (let x = x0; x < x1; x += lado) ctx.drawImage(groundTile, x, y, lado, lado);
+        continue;
+      }
       art.drawFloor(ctx, f.kind, f.x, f.y, f.w, f.h, { seed: f.seed, tint: f.tint, tint2: f.tint2 });
     } catch {
       ctx.fillStyle = '#9fc77f';

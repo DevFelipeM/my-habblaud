@@ -400,6 +400,9 @@ export function propSprite(prop: ExteriorProp): PropSprite {
     case 'pine':
       s = pineSprite(prop.seed % 7);
       break;
+    case 'berrytree':
+      s = treeSprite(prop.seed % 7);
+      break;
     case 'bush':
       s = bushSprite(prop.seed % 7);
       break;
