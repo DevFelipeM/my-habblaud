@@ -34,6 +34,16 @@ export interface SkinCharacter {
   anims: Record<string, SkinAnim>;
 }
 
+/** Cenário do pacote: um prop do mundo (capim, árvore...) desenhado por imagem em vez de por código. */
+export interface SkinProp {
+  file: string;
+  frameW: number;
+  frameH: number;
+  /** Centro dos pés dentro do quadro (px, antes da escala). */
+  anchor: [number, number];
+  scale: number;
+}
+
 /** Evolução: um degrau da cadeia, pago com moedinhas da carteira do agente. */
 export interface SkinEvolve {
   coins: number;
@@ -51,6 +61,8 @@ export interface SkinPack {
   evolve: Record<string, SkinEvolve>;
   /** Personagens que aparecem andando na rua do lado de fora (bicho selvagem, sem agente). */
   street: string[];
+  /** Cenário: nome do prop ("grass", "tree"...) → imagem, no lugar do desenho por código. */
+  props: Record<string, SkinProp>;
 }
 
 export interface ResolvedFrame {
@@ -175,7 +187,26 @@ export function parseSkinPack(raw: unknown): { pack: SkinPack | null; problems: 
       else problems.push(`street: personagem "${String(id)}" não existe`);
     }
   }
-  return { pack: { characters, assign, poses, evolve, street }, problems };
+  const props: Record<string, SkinProp> = {};
+  if (isObj(raw.props)) {
+    for (const [kind, v] of Object.entries(raw.props)) {
+      if (!isObj(v) || typeof v.file !== 'string' || !v.file || !posInt(v.frameW) || !posInt(v.frameH)) {
+        problems.push(`props.${kind}: precisa de "file", "frameW" e "frameH"`);
+        continue;
+      }
+      if (v.file.includes('..') || v.file.startsWith('/') || v.file.includes(':')) {
+        problems.push(`props.${kind}: "file" deve ser um caminho relativo dentro de skins/`);
+        continue;
+      }
+      const escala = parseScale(v.scale);
+      const ancora: [number, number] =
+        Array.isArray(v.anchor) && v.anchor.length === 2 && v.anchor.every((n) => typeof n === 'number')
+          ? [v.anchor[0] as number, v.anchor[1] as number]
+          : [v.frameW / 2, v.frameH - 1];
+      props[kind] = { file: v.file, frameW: v.frameW, frameH: v.frameH, anchor: ancora, scale: escala };
+    }
+  }
+  return { pack: { characters, assign, poses, evolve, street, props }, problems };
 }
 
 function parseAnim(a: Record<string, unknown> | null, where: string, problems: string[]): SkinAnim | null {
@@ -258,6 +289,31 @@ export function packCharacters(): SkinCharacter[] {
 }
 
 /** Personagem do pacote que cabe a este agente (nome + semente); null sem pacote. */
+/**
+ * Imagem de um prop do pacote ("grass", "tree"...), pronta para desenhar no mundo. Devolve null quando o pacote não
+ * tem esse prop — aí o renderer cai no desenho por código de sempre.
+ */
+export function propSprite(kind: string): Sprite | null {
+  const def = loaded?.pack.props[kind];
+  const img = def ? loaded?.images.get(def.file) : undefined;
+  if (!def || !img) return null;
+  const chave = `prop:${kind}:${def.scale}`;
+  let sprite = spriteCache.get(chave);
+  if (!sprite) {
+    const k = def.scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(def.frameW * k));
+    canvas.height = Math.max(1, Math.round(def.frameH * k));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    sprite = { canvas, ax: Math.round(def.anchor[0] * k), ay: Math.round(def.anchor[1] * k) };
+    spriteCache.set(chave, sprite);
+  }
+  return sprite;
+}
+
 /** Quantos quadros e quanto dura cada um na caminhada do personagem (para quem anima por conta própria). */
 export function skinWalkInfo(id: string): { frames: number; ms: number } | null {
   if (!loaded) return null;
@@ -474,7 +530,10 @@ async function loadPack(base: string): Promise<boolean> {
   const { pack, problems } = parseSkinPack(raw);
   for (const p of problems) console.warn(`[skins] ${p}`);
   if (!pack) return false;
-  const files = new Set(pack.characters.flatMap((c) => Object.values(c.anims).map((a) => a.file)));
+  const files = new Set([
+    ...pack.characters.flatMap((c) => Object.values(c.anims).map((a) => a.file)),
+    ...Object.values(pack.props).map((p) => p.file),
+  ]);
   const images = new Map<string, CanvasImageSource>();
   await Promise.all(
     [...files].map(async (file) => {

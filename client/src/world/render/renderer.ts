@@ -3,6 +3,7 @@
 // nítido) fica em overlay.ts.
 import { TILE, type ArtModule, type CharacterFrameRequest, type IconName, type ScreenMode, type Sprite } from '../../art/api';
 import { skinWalkInfo, skinWalkSprite, streetCharacters } from '../../art/skins';
+import { propSprite as skinPropSprite } from '../../art/skins';
 import type { SeasonalTheme, WorldOptions } from '../api';
 import type { WorldAssets } from '../assets';
 import type { Camera } from '../camera';
@@ -1204,7 +1205,9 @@ export class Renderer {
       this.ctx.globalAlpha = 1;
       return;
     }
-    const s = propSprite(prop);
+    // Capim: se o pacote de sprites trouxer a arte do capim (props.grass), ela entra no lugar do desenho por código.
+    const doPacote = prop.kind === 'bush' ? skinPropSprite('grass') : null;
+    const s = doPacote ?? propSprite(prop);
     if (alpha < 1) this.ctx.globalAlpha = alpha;
     // Capim alto balança quando alguém passa por perto (o resto dos props fica parado).
     const balanco = prop.kind === 'bush' && this.grassTouched(prop) ? Math.round(Math.sin(now / 90) * 1.6) : 0;

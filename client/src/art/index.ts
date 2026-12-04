@@ -37,7 +37,7 @@ import { skinFor, skinSprite } from './skins';
 export * from './api';
 export { hash32 };
 export { drawBoard, drawClock, drawScreen, drawWindowView, footballLance };
-export { loadSkinPack, setSkinCoinsSource } from './skins';
+export { loadSkinPack, propSprite as skinPropSprite, setSkinCoinsSource } from './skins';
 export { editorConflict, editorOptions, fitToOptions, type EditorOptions } from './character/appearance';
 
 // ------------------------------------------------------------------ canvas e cache

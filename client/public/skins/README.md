@@ -81,6 +81,12 @@ ordem: o nome dado em `poses`, a animação com o nome da pose e as alternativas
 `stand`, as outras em `stand`). Sem `stand`, o personagem fica parado no primeiro quadro do `walk`. Itens na mão,
 fantasias e crachá de subagente não aparecem nos sprites.
 
+Cenário:
+
+- `props` troca um prop do mundo desenhado por código por uma imagem: hoje o capim alto (`bush`) lê `props.grass`, e o
+  mesmo mecanismo serve para árvore e o que vier depois. Cada item é `{ "file", "frameW", "frameH", "anchor", "scale" }`,
+  com caminho relativo dentro de `skins/`. Sem a entrada, o prop continua sendo desenhado por código.
+
 Rua:
 
 - `street` lista os personagens que aparecem andando na rua em frente ao prédio, no lugar dos carros. São bicho

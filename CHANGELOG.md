@@ -36,6 +36,9 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Cenário por imagem no pacote.** Nova seção `props` no `pack.json`: um prop do mundo pode virar imagem em vez de
+  desenho por código. O primeiro é o capim alto, com a arte do jogo (`tiles/grass2_over.png` do PokeWilds), em
+  escala 2 para ficar no tamanho da moita anterior; o balanço quando alguém passa continua.
 - **Capim alto no lugar dos arbustos.** O quintal ganhou a tall grass dos jogos: moitas de folhas pontudas em três
   camadas, que **balançam quando um agente passa por perto**. Uma em cada três árvores virou árvore de frutas, com
   pontinhos coloridos na copa, e os postes da rua ganharam uma Poké Ball no topo.
