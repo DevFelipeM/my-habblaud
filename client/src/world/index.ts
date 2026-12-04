@@ -112,8 +112,15 @@ export function createWorld(canvas: HTMLCanvasElement, store: OfficeStore, o: Cr
     camera.clamp();
   };
 
+  /** Enquadramento de visão geral: inclui a vizinhança (Centro Pokémon e loja) dos lados do prédio. */
+  const overviewRect = () => {
+    const b = buildingRect();
+    const sobra = 13 * TILE;
+    return { x: b.x - sobra, y: b.y, w: b.w + sobra * 2, h: b.h };
+  };
+
   const overviewTarget = () => {
-    const f = overviewFrame(buildingRect(), camera.viewW, camera.viewH, camera.insets);
+    const f = overviewFrame(overviewRect(), camera.viewW, camera.viewH, camera.insets);
     const fit = Math.max(camera.minZoom, f.zoom);
     const snapped = camera.snapZoom(fit, 'down');
     const zoom = snapped >= fit * 0.82 ? snapped : fit;
