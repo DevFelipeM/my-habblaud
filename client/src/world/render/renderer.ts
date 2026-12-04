@@ -1205,8 +1205,10 @@ export class Renderer {
       this.ctx.globalAlpha = 1;
       return;
     }
-    // Capim: se o pacote de sprites trouxer a arte do capim (props.grass), ela entra no lugar do desenho por código.
-    const doPacote = prop.kind === 'bush' ? skinPropSprite('grass') : null;
+    // Cenário do pacote: se ele trouxer a arte do prop (props.grass, props.tree, props.pine), ela entra no lugar do
+    // desenho por código.
+    const nomeDoProp = prop.kind === 'bush' ? 'grass' : prop.kind === 'tree' ? 'tree' : prop.kind === 'pine' ? 'pine' : null;
+    const doPacote = nomeDoProp ? skinPropSprite(nomeDoProp) : null;
     const s = doPacote ?? propSprite(prop);
     if (alpha < 1) this.ctx.globalAlpha = alpha;
     // Capim alto balança quando alguém passa por perto (o resto dos props fica parado).

@@ -47,10 +47,21 @@ export function layoutExterior(cols: number): ExteriorLayout {
   floors.push({ kind: 'sidewalk', x: px(-3), y: px(CORRIDOR_Y), w: px(3), h: px(5), seed: 15 });
   floors.push({ kind: 'sidewalk', x: px(-3), y: px(CORRIDOR_Y + 5), w: px(2), h: px(south + 2 - CORRIDOR_Y - 5), seed: 16 });
 
+  /**
+   * Capim alto em moita: no Pokémon ele aparece em blocos contíguos de 2 a 5 tiles, alinhados à grade, não em tufos
+   * soltos. Cada tile é um prop, então o desenho emenda sem costura.
+   */
+  const capim = (tx: number, ty: number, cw: number, ch: number) => {
+    for (let j = 0; j < ch; j++) {
+      for (let i = 0; i < cw; i++) {
+        props.push({ kind: 'bush', x: px(tx + i) + TILE / 2, y: px(ty + j) + TILE, seed: (tx + i) * 31 + (ty + j) * 17 });
+      }
+    }
+  };
+
   // árvores ao norte (fileira com variação) e a oeste/leste
   for (let x = bounds.x + 1; x < bounds.x + bounds.w - 1; x += 4 + Math.floor(rng() * 3)) {
     props.push({ kind: rng() < 0.25 ? 'pine' : 'tree', x: px(x) + Math.floor(rng() * 8), y: px(-3) - Math.floor(rng() * 20), seed: Math.floor(rng() * 1e9) });
-    if (rng() < 0.6) props.push({ kind: 'bush', x: px(x + 2), y: px(-1) - 2, seed: Math.floor(rng() * 1e9) });
   }
   // bosque ao norte: fileiras irregulares cada vez mais esparsas
   for (const [row, gap] of [
@@ -68,7 +79,6 @@ export function layoutExterior(cols: number): ExteriorLayout {
       for (let y = 1; y < BUILDING_H; y += 3 + Math.floor(rng() * 3)) {
         if (side < 0 && band === 0 && y >= CORRIDOR_Y - 1 && y <= south + 1) continue;
         props.push({ kind: rng() < 0.3 ? 'pine' : 'tree', x: px(baseX + Math.floor(rng() * 5)), y: px(y + 1), seed: Math.floor(rng() * 1e9) });
-        if (band === 0 && rng() < 0.5) props.push({ kind: 'bush', x: px(side < 0 ? -2 : w + 1), y: px(y + 2), seed: Math.floor(rng() * 1e9) });
       }
     }
   }
@@ -86,8 +96,19 @@ export function layoutExterior(cols: number): ExteriorLayout {
   for (const row of [13, 17, 21]) {
     for (let x = bounds.x + 3; x < bounds.x + bounds.w - 2; x += 6 + Math.floor(rng() * 5)) {
       props.push({ kind: rng() < 0.2 ? 'pine' : 'tree', x: px(x) + Math.floor(rng() * 10), y: px(south + row) + Math.floor(rng() * 10), seed: Math.floor(rng() * 1e9) });
-      if (rng() < 0.3) props.push({ kind: 'bush', x: px(x + 3), y: px(south + row + 1), seed: Math.floor(rng() * 1e9) });
     }
+  }
+  // Moitas de capim alto: poucas, grandes e alinhadas à grade, como nos jogos.
+  for (const [tx, ty, cw, ch] of [
+    [bounds.x + 5, -2, 4, 2],
+    [bounds.x + 19, -3, 3, 3],
+    [bounds.x + 38, -2, 5, 2],
+    [bounds.x + 9, south + 15, 4, 3],
+    [bounds.x + 33, south + 14, 3, 2],
+    [bounds.x + 58, south + 16, 5, 3],
+    [bounds.x + 82, south + 15, 2, 2],
+  ] as const) {
+    capim(tx, ty, cw, ch);
   }
   props.push({ kind: 'bench', x: px(-4), y: px(CORRIDOR_Y + 3) + 6, seed: 1 });
   // totem com a marca na entrada principal (oeste)

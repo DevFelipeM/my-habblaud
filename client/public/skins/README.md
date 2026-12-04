@@ -83,8 +83,10 @@ fantasias e crachá de subagente não aparecem nos sprites.
 
 Cenário:
 
-- `props` troca um prop do mundo desenhado por código por uma imagem: hoje o capim alto (`bush`) lê `props.grass`, e o
-  mesmo mecanismo serve para árvore e o que vier depois. Cada item é `{ "file", "frameW", "frameH", "anchor", "scale" }`,
+- `props` troca um prop do mundo desenhado por código por uma imagem: `bush` lê `props.grass`, `tree` lê `props.tree` e
+  `pine` lê `props.pine`. O mesmo mecanismo serve para qualquer prop novo.
+- O capim alto é desenhado tile a tile (16x16, escala 1) e o mapa o coloca em blocos contíguos de 2 a 5 tiles, que é
+  como ele aparece nos jogos — assim as bordas emendam. Cada item é `{ "file", "frameW", "frameH", "anchor", "scale" }`,
   com caminho relativo dentro de `skins/`. Sem a entrada, o prop continua sendo desenhado por código.
 
 Rua:
