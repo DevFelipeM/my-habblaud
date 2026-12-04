@@ -36,6 +36,9 @@ do meio (0.**3**.0).
 - **Moeda do Game Corner.** A moedinha da vida social e os "+10" que sobem pela cabeça deixaram de ser o emoji 🪙
   (que muda de desenho em cada sistema) e passaram a usar uma moeda em pixel art desenhada pelo jogo, dourada com
   uma Poké Ball no centro (`art/coin.ts`).
+- **Centro Pokémon assentado na calçada.** A imagem dele vinha com 45 linhas transparentes sobrando embaixo, então o
+  ponto de apoio apontava para o vazio e o prédio flutuava acima da calçada. Cortei as duas imagens (Centro e loja)
+  no conteúdo e acertei a âncora: agora os dois pousam na estrada.
 - **Vila à esquerda, com estradinha.** A loja e o Centro Pokémon passaram para a grama da esquerda, na altura da
   entrada do escritório, com a loja à esquerda do Centro (como no desenho), e uma calçada liga a porta da recepção
   aos dois prédios, passando na frente deles. Nada de árvore em cima da estrada.
